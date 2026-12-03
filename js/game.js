@@ -67,6 +67,11 @@
       this.state = 'playing';
     }
 
+    watch() {
+      this.reset();
+      this.state = 'watch';
+    }
+
     toMenu() {
       this.reset();
       this.state = 'menu';
@@ -173,6 +178,13 @@
           this.trains.update(dt, 1, true);
           this.crowd.update(dt, 2, 0, 0, false, this.clock);
           return;
+        case 'watch':
+          // Bildschirmschoner-Modus: Züge mit Ton, Leute spazieren, Sie spielt mit Haar/Handy
+          this.trains.update(dt, 2, false);
+          if (this.trains.covering) this.shake(1.8);
+          this.crowd.update(dt, 3, 0, 0, false, this.clock);
+          this.player.updateWatch(dt, this.trains);
+          return;
         case 'over':
           this.trains.update(dt, this.level, true);
           this.crowd.update(dt, this.level, 0, 0, true, this.time);
@@ -268,7 +280,7 @@
       w.drawImage(this.station.fg, 0, 0, G.W, G.H);
       this.station.drawClockHands(w, this.clock);
       this.station.drawTrainFlicker(w, this.clock);
-      if (this.state !== 'menu') this.station.drawZone(w, this.zoneState, this.clock);
+      if (this.state !== 'menu' && this.state !== 'watch') this.station.drawZone(w, this.zoneState, this.clock);
       if (p.smell > 0.05 && p.smellR > 0) this.station.drawSmell(w, p.smellR, p.smell, this.clock);
       this.crowd.draw(w, this.clock);
       this.fx.drawPuffs(w);
@@ -293,10 +305,13 @@
       c.save();
       c.translate(ox, oy);
       this.station.drawDisplayText(c, this.clock);
+      c.restore();
+      if (this.state !== 'menu' && this.state !== 'watch') G.HUD.draw(c, this);
+      c.save();
+      c.translate(ox, oy);
       G.Dialog.draw(c);
       c.restore();
       this.fx.drawTexts(c);
-      if (this.state !== 'menu') G.HUD.draw(c, this);
     }
   }
 

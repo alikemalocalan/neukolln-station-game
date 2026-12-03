@@ -19,6 +19,7 @@
       <canvas id="game" aria-label="SCHAS-ALARM Spielfeld"></canvas>
 
       <div class="topbar">
+        <button id="btn-back" class="icon" title="Zurück zum Menü (Esc)">Z'RUCK</button>
         <button id="btn-pause" class="icon" title="Pause (P)">PAUSE</button>
         <button id="btn-mute" class="icon" title="Ton an/aus (M)">TON: AN</button>
         <button id="btn-full" class="icon" title="Vollbild" hidden>VOLLBILD</button>
@@ -37,7 +38,10 @@
             <li>Bauchdruck <b>100 %</b> = sie <b>platzt</b>. Da Gstank bleibt a Zeitl hänga.</li>
             <li>Lang durchziehn = <b>Combo</b>. De Anzeige sogt, wann da nächste Zug kummt.</li>
           </ul>
-          <button id="btn-start" class="big">GEMMA!</button>
+          <div class="menu-actions">
+            <button id="btn-start" class="big">GEMMA!</button>
+            <button id="btn-watch" class="big watch">ZÜG SCHAU'N</button>
+          </div>
           <p class="best">Rekord: <b id="menu-best">0</b></p>
         </div>
       </div>

@@ -27,6 +27,7 @@
   const TEYZE_TYPES = [
     { sheet: 'npc_teyze1', role: 'teyze', label: 'TEYZE', group: 'elder_immigrant', pitch: 510, slow: true },
     { sheet: 'npc_teyze2', role: 'teyze', label: 'TEYZE', group: 'elder_immigrant', pitch: 500, trolleyIdx: 2, slow: true },
+    { sheet: 'npc_teyze3', role: 'teyze', label: 'TEYZE', group: 'elder_immigrant', pitch: 505, slow: true },
   ];
   const AMCA_TYPES = [
     { sheet: 'npc_amca1', role: 'amca', label: 'AMCA', group: 'elder_immigrant', pitch: 310, slow: true },
@@ -351,7 +352,7 @@
     G.ellipse(ctx, x, G.FLOOR_Y + 1, 24, 5);
 
     if (n.trolleyIdx !== undefined) {
-      const tx = x + n.face * (n.trolleyIdx === 0 ? 40 : -30);
+      const tx = x + n.face * (n.trolleyIdx === 0 ? 42 : -30);
       G.Sprites.drawFrame(ctx, 'trolleys', n.trolleyIdx, tx, G.FLOOR_Y, {
         flipX: n.face < 0, scale: G.PIX,
       });

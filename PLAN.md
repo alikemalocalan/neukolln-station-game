@@ -143,7 +143,7 @@ the page with the animations stripped.
 ## 5. Game rules (exact)
 
 ### 5.1 State machine
-`menu → playing ⇄ paused → caught (2.0 s; burst 2.4 s) → over`. The `over` state calls
+`menu → playing ⇄ paused → caught (2.0 s; burst 2.4 s) → over`, plus `menu → watch` (ambient pixel-art screensaver mode triggered via `ZÜG SCHAU'N`, no HUD or zone ring, trains pass with sound, protagonist cycles calm idle poses: `hair_play`, `phone_look`, `look_train`, `normal`). The `over` state calls
 `hooks.onGameOver({reason, time, score, level, trains})`. `main.js` then shows `#over`.
 `visibilitychange`/`blur` pause the game.
 
@@ -244,7 +244,7 @@ A dotted ring rotates around it.
 ### 5.10 Player moods (face)
 `normal`, `strain` (red face, sweat), `panic` (someone near and pressure > 0.65), `relief`
 (loud release, eyes closed), `sneak` (silent release, innocent side glance), `shame` (hands on
-face after losing). Above 0.85 pressure, white steam puffs come out of her head.
+face after losing), `wipe_a`/`wipe_b` (brief 0.9 s swipe behind her skirt when gas empties, with an Austrian `"finally done"` speech balloon), plus `hair_play`/`phone_look`/`look_train` in `watch` mode. Above 0.85 pressure, white steam puffs come out of her head.
 
 ---
 
@@ -286,7 +286,7 @@ the dialect.
 | Where | Lines |
 |---|---|
 | Title | SCHAS-ALARM; tag "S-BAHNHOF NEUKÖLLN · BAHNSTEIG" |
-| Buttons | GEMMA! (start), WEITA (resume), NO AMOI! (restart), TON: AN/AUS, VOLLBILD |
+| Buttons | GEMMA! (start), ZÜG SCHAU'N (watch screensaver), Z'RUCK (exit watch), WEITA (resume), NO AMOI! (restart), TON: AN/AUS, VOLLBILD |
 | Rotate hint | HANDY QUER HALTN – IS LEIWANDA! |
 | Lose reasons (`main.js REASONS`) | caught `DAWISCHT!` · smell `AM GSTANK DAWISCHT!` · silent `Z'VÜ GSCHLICHN!` · burst `GPLATZT!` |
 | Over screen | ZÜG ABGWOART · ★ NEUER REKORD – LEIWAND! ★ |
@@ -297,7 +297,8 @@ the dialect.
 | **MILD** remark | Austrian granny/mum lines (`HOPPALA!...`, `PFUI GACKI!`, …) + Teyze (`ALLAH ALLAH, WER WOA DES?`, `TÖVBE TÖVBE!`, `AYIP, AYIP!`) + Amca (`MASCHALLAH, DES RIACHT ABA!`, `YALLAH, I GEH WEITA...`) + Techno (`DES IS JA WIE IM BERGHAIN-KLO!`) |
 | **WARN** remark | `OIDA, WOS RIACHT DO SO?!` · `PFUI DEIXL!` · `HEAST, DO STINKT WOS!` · `NA GEH, DES IS JO GRAUSIG!` + Elder immigrant (`ALLAH ALLAH, DES IS JO GRAUSIG!` · `HEAST, SCHÄM DI!`) |
 | **Scapegoat** | Bystanders: `DES WOA SICHA DA SANDLER!` · `OIDA, DA HAWERER DO STINKT SCHO WIEDA!` · `GEH, SCHLEICH DI!` / Homeless: `I WOA'S NED, HEAST!` · `DES WOA DE FESCHE DO!` · `I RIACH NUR NOCH PFAND!` / Repeat: `HEAST, DER IS SCHO WEG... DU WOARST DES!` |
-| **Thought** (player) | `NUR NO A BISSL...` · `GLEI PLATZ I...` · `WO BLEIBT DA ZUG?!` · `HOIT NO AUS!` |
+| Thought (player) | `NUR NO A BISSL...` · `GLEI PLATZ I...` · `WO BLEIBT DA ZUG?!` · `HOIT NO AUS!` |
+| Gas-finished (player) | `ENDLI AUS! PUH...` · `SO, DES WOAR'S ENDLI!` · `GOTT SEI DANK, ENDLI VOABEI!` · `NA ENDLI! WOS FÜR A ERLÖSUNG!` |
 | HUD labels | PUNKTE, LEVEL, REKORD, BAUCHDRUCK ("HÜFE! n%" above 80 %), VERDACHT |
 | HUD status | PASST · ZUG KUMMT · GEMMA! · GLEI AUS! · SCHNÜFFL! · OBACHT! |
 | Touch pads | LEISE "HALTN · SCHLEICHA" (left) · LAUT "HALTN · SCHAS" (right) |

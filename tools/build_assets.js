@@ -121,13 +121,42 @@ function drawPlayerFrame(mood, loudFlutter) {
     b.rect(s < 0 ? cx - 4 : cx + 3, 33 + br, 1, 22 - br, sil.mid);
   }
 
-  // 5) Arme & Hände (bei 'shame' vor dem Gesicht)
+  // 5) Arme & Hände (shame | hair_play | phone_look | normal)
   if (mood === 'shame') {
     for (const s of [-1, 1]) {
       b.capsule(cx + s * 13, 34 + br, 3.2, cx + s * 14, 44 + br, 2.8, moh);
       b.capsule(cx + s * 14, 44 + br, 2.8, cx + s * 6, 23 + br, 2.4, moh);
       b.ellipse(cx + s * 5, 19 + br, 3.2, 4, sk);
     }
+  } else if (mood === 'hair_play') {
+    // Linker Arm entspannt, rechter Arm spielt mit der pinken Haarsträhne
+    b.capsule(cx - 13, 34 + br, 3.3, cx - 15, 46 + br, 3.0, moh);
+    b.capsule(cx - 15, 46 + br, 3.0, cx - 14, 57 + br, 2.4, moh);
+    b.ellipse(cx - 14, 60 + br, 2.4, 3.2, sk);
+    b.capsule(cx + 13, 34 + br, 3.2, cx + 17, 40 + br, 2.8, moh);
+    b.capsule(cx + 17, 40 + br, 2.8, cx + 12, 26 + br, 2.3, moh);
+    b.ellipse(cx + 11, 25 + br, 2.3, 2.8, sk);
+  } else if (mood === 'phone_look') {
+    // Beide Hände halten das leuchtende Handy vor der Brust
+    for (const s of [-1, 1]) {
+      b.capsule(cx + s * 13, 34 + br, 3.2, cx + s * 13, 44 + br, 2.8, moh);
+      b.capsule(cx + s * 13, 44 + br, 2.8, cx + s * 5, 42 + br, 2.3, moh);
+      b.ellipse(cx + s * 4, 42 + br, 2.3, 2.5, sk);
+    }
+    b.rect(cx - 3, 36 + br, 6, 9, [26, 20, 34]);
+    b.rect(cx - 2, 37 + br, 4, 7, hex2rgb('#8fe5ff'));
+    b.set(cx - 1, 38 + br, [255, 255, 255]);
+  } else if (mood === 'wipe_a' || mood === 'wipe_b') {
+    // Linker Arm an der Hüfte, rechter Arm wischt hinter dem Minirock ab
+    b.capsule(cx - 13, 34 + br, 3.3, cx - 15, 45 + br, 2.9, moh);
+    b.capsule(cx - 15, 45 + br, 2.9, cx - 11, 56 + br, 2.3, moh);
+    b.ellipse(cx - 11, 58 + br, 2.3, 2.7, sk);
+    const wx = mood === 'wipe_a' ? cx + 6 : cx + 1;
+    b.capsule(cx + 13, 34 + br, 3.2, cx + 15, 47 + br, 2.8, moh);
+    b.capsule(cx + 15, 47 + br, 2.8, wx, 67, 2.3, moh);
+    b.ellipse(wx - 1, 69, 2.6, 2.8, sk);
+    // Kleiner Wisch-Bewegungsstrich am Rocksaum
+    b.rect(wx + (mood === 'wipe_a' ? -6 : 4), 71, 4, 1, sil.hi1);
   } else {
     const ain = sq * 1.5;
     for (const s of [-1, 1]) {
@@ -212,6 +241,36 @@ function drawPlayerFrame(mood, loudFlutter) {
     b.rect(cx - 3, fy + 5, 6, 2, [245, 242, 240]);
     b.rect(cx - 8, fy - 2, 2, 4, hex2rgb('#7fd0ff'));
     b.set(cx - 8, fy - 2, [255, 255, 255]);
+  } else if (mood === 'phone_look') {
+    // Blick aufs Handy nach unten + leichter Handy-Lichtschimmer
+    b.rect(cx - 5, fy, 3, 2, [248, 246, 245]);
+    b.rect(cx + 2, fy, 3, 2, [248, 246, 245]);
+    b.rect(cx - 4, fy + 1, 2, 1, hex2rgb('#394c42'));
+    b.rect(cx + 2, fy + 1, 2, 1, hex2rgb('#394c42'));
+    b.rect(cx - 5, fy - 2, 3, 1, hair.sh2);
+    b.rect(cx + 2, fy - 2, 3, 1, hair.sh2);
+    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
+    b.set(cx - 2, fy + 4, hex2rgb('#b8efff'));
+    b.set(cx + 2, fy + 4, hex2rgb('#b8efff'));
+  } else if (mood === 'wipe_a' || mood === 'wipe_b') {
+    // Erleichtertes Zwinkern/Lächeln beim Abwischen
+    b.rect(cx - 5, fy + 1, 3, 1, hair.sh2);
+    b.rect(cx + 2, fy + 1, 3, 1, hair.sh2);
+    b.rect(cx - 6, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.45));
+    b.rect(cx + 3, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.45));
+    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
+    b.rect(cx - 1, fy + 7, 2, 1, hex2rgb('#e06370'));
+  } else if (mood === 'look_train') {
+    // Zur Seite/nach oben Richtung Gleis blicken + entspanntes Lächeln
+    b.rect(cx - 5, fy - 1, 3, 3, [248, 246, 245]);
+    b.rect(cx + 2, fy - 1, 3, 3, [248, 246, 245]);
+    b.rect(cx - 3, fy - 1, 2, 2, hex2rgb('#394c42'));
+    b.rect(cx + 3, fy - 1, 2, 2, hex2rgb('#394c42'));
+    b.set(cx - 3, fy - 1, [255, 255, 255]);
+    b.set(cx + 3, fy - 1, [255, 255, 255]);
+    b.rect(cx - 5, fy - 2, 3, 1, hair.sh2);
+    b.rect(cx + 2, fy - 2, 3, 1, hair.sh2);
+    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
   } else {
     // Normal: detaillierte 2×3-px-Augen mit Glanzpunkt + schattierte Lippen
     b.rect(cx - 5, fy - 1, 3, 3, [248, 246, 245]);
@@ -252,6 +311,8 @@ function buildPlayerSheet() {
   const moods = [
     ['normal', false], ['strain', false], ['panic', false],
     ['relief', false], ['sneak', false], ['shame', false], ['relief', true],
+    ['hair_play', false], ['phone_look', false], ['look_train', false],
+    ['wipe_a', false], ['wipe_b', false],
   ];
   const sheet = new PixBuf(FW * moods.length, FH);
   moods.forEach(([m, fl], i) => sheet.blit(drawPlayerFrame(m, fl), i * FW, 0));
@@ -464,6 +525,14 @@ function drawNpcFrame(cfg, frameIdx) {
     case 'hijab':
       b.ellipse(cx - 1, hy, 7.8, 8.6, acc);
       b.poly([[cx - 8, hy + 4], [cx + 5, hy + 6], [cx + 3, hy + 17], [cx - 9, hy + 15]], acc.sh1);
+      if (cfg.leopard) {
+        // Leopardenmuster auf dem Kopftuch (dunkle Flecken + warmer Kern)
+        const spot = hex2rgb('#3b2218'), core = hex2rgb('#965c28');
+        for (const [sx, sy] of [[-5, -5], [-1, -6], [3, -4], [-6, 0], [-3, 5], [-6, 10], [-1, 11], [2, 8]]) {
+          b.rect(cx + sx, hy + sy, 2, 2, spot);
+          b.set(cx + sx, hy + sy, core);
+        }
+      }
       // Gesichtsfenster
       b.ellipse(cx + 3, hy, 3.8, 5.2, sk);
       b.rect(cx + 2, hy - 2, 3, 3, [248, 246, 244]);
@@ -523,6 +592,11 @@ function drawNpcFrame(cfg, frameIdx) {
     b.capsule(cx + 1, ty + 4, 3.0, cx + 18, ty + 3, 2.2, armR);
     b.ellipse(cx + 20, ty + 3, 2.2, 2.0, sk);
     b.rect(cx + 21, ty + 2, 3, 1, sk.hi1);
+  } else if (cfg.pushCart) {
+    // Arm nach vorn zum Einkaufswagen-Griff
+    b.capsule(cx + 1, ty + 4, 3.0, cx + 11, ty + 14, 2.5, armR);
+    b.capsule(cx + 11, ty + 14, 2.4, cx + 18, ty + 16, 2.0, armR);
+    b.ellipse(cx + 19, ty + 16, 2.2, 2.2, sk);
   } else {
     const fElX = cx + st * 0.45;
     const fHaX = cx + st * 0.85;
@@ -591,29 +665,38 @@ function buildDogSheet() {
 }
 
 function buildTrolleySheet() {
-  const FW = 32, FH = 46, COUNT = 3;
+  const FW = 42, FH = 56, COUNT = 3;
   const sheet = new PixBuf(FW * COUNT, FH);
-  const metal = makeRamp('#8b96a8', '#ffffff', '#293040');
+  const metal = makeRamp('#96a2b5', '#ffffff', '#2d3445');
 
-  // 0: Sandler-Pfandwagen
+  // 0: Großer Supermarkt-Einkaufswagen des Sandlers voller Pfandflaschen
   {
     const b = new PixBuf(FW, FH);
-    b.rect(3, 8, 2, 22, metal.sh1);
-    b.rect(1, 8, 5, 2, hex2rgb('#d63031'));
-    // Pfandflaschen im Korb
-    b.rect(7, 8, 4, 10, hex2rgb('#6cc04a'));
-    b.rect(8, 5, 2, 3, hex2rgb('#6cc04a'));
-    b.rect(12, 6, 4, 12, hex2rgb('#9ce3ff'));
-    b.rect(13, 4, 2, 2, hex2rgb('#9ce3ff'));
-    b.rect(17, 9, 4, 9, hex2rgb('#8be07a'));
-    b.rect(22, 7, 4, 11, hex2rgb('#e8b923'));
-    // Drahtkorb
-    b.rect(6, 14, 22, 16, metal.mid);
-    for (let gx = 8; gx < 27; gx += 4) b.rect(gx, 16, 2, 12, metal.sh2);
-    b.rect(6, 14, 22, 2, metal.hi1);
-    b.rect(8, 30, 18, 3, metal.sh1);
-    b.ellipse(10, 37, 3.2, 3.2, makeRamp('#2b2d38'));
-    b.ellipse(24, 37, 3.2, 3.2, makeRamp('#2b2d38'));
+    // Schiebegriff links + roter Griff
+    b.poly([[4, 14], [10, 14], [12, 36], [9, 36]], metal.mid);
+    b.rect(2, 13, 8, 3, hex2rgb('#d63031'));
+    // Viele Pfandflaschen im Korb (grün, hellblau, bernstein, klar)
+    b.rect(12, 9, 4, 14, hex2rgb('#58b842'));
+    b.rect(13, 5, 2, 4, hex2rgb('#58b842'));
+    b.rect(17, 7, 5, 16, hex2rgb('#96e0ff'));
+    b.rect(18, 4, 3, 3, hex2rgb('#96e0ff'));
+    b.rect(23, 10, 4, 13, hex2rgb('#8be07a'));
+    b.rect(24, 6, 2, 4, hex2rgb('#8be07a'));
+    b.rect(28, 8, 5, 15, hex2rgb('#e8b223'));
+    b.rect(29, 5, 3, 3, hex2rgb('#e8b223'));
+    b.rect(34, 11, 4, 12, hex2rgb('#70d6ff'));
+    // Großer Drahtkorb (trapezförmig wie echter Einkaufswagen)
+    b.poly([[10, 17], [39, 17], [36, 36], [12, 36]], metal.mid);
+    for (let gx = 13; gx < 37; gx += 4) b.rect(gx, 19, 2, 15, metal.sh2);
+    b.rect(12, 23, 25, 2, metal.sh1);
+    b.rect(12, 29, 24, 2, metal.sh1);
+    b.rect(10, 16, 29, 3, metal.hi2);
+    // Untergestell & 4 Lenkrollen
+    b.rect(11, 36, 3, 11, metal.sh1);
+    b.rect(33, 36, 3, 11, metal.sh1);
+    b.rect(11, 45, 26, 3, metal.mid);
+    b.ellipse(13, 50, 3.8, 3.8, makeRamp('#262833'));
+    b.ellipse(34, 50, 3.8, 3.8, makeRamp('#262833'));
     b.applySelOut();
     sheet.blit(b, 0, 0);
   }
@@ -621,12 +704,12 @@ function buildTrolleySheet() {
   ['#3867b5', '#7b3a59'].forEach((hex, idx) => {
     const b = new PixBuf(FW, FH);
     const bag = makeRamp(hex);
-    b.rect(18, 7, 2, 26, metal.sh1);
-    b.rect(16, 6, 6, 2, metal.sh2);
-    b.poly([[7, 16], [19, 16], [20, 36], [6, 36]], bag.mid);
-    b.rect(8, 19, 8, 14, bag.hi1);
-    b.rect(7, 16, 12, 4, bag.sh1);
-    b.ellipse(10, 39, 3.6, 3.6, makeRamp('#262830'));
+    b.rect(24, 14, 2, 30, metal.sh1);
+    b.rect(22, 13, 6, 2, metal.sh2);
+    b.poly([[11, 24], [25, 24], [26, 46], [10, 46]], bag.mid);
+    b.rect(12, 27, 9, 16, bag.hi1);
+    b.rect(11, 24, 14, 4, bag.sh1);
+    b.ellipse(14, 49, 4.0, 4.0, makeRamp('#262830'));
     b.applySelOut();
     sheet.blit(b, (idx + 1) * FW, 0);
   });
@@ -731,9 +814,10 @@ const NPC_SPECS = {
   npc_oma: { role: 'oma', skin: '#f2cbb0', hair: '#d8d8de', acc: '#8e6bbf', top: '#7d5ba6', bottom: '#4d3e66', headwear: 'bun', coat: true, coatCol: '#8a68b3' },
   npc_teyze1: { role: 'teyze', skin: '#e6b894', acc: '#b89c78', top: '#857766', bottom: '#473e34', headwear: 'hijab', coat: true, coatCol: '#918270', item: 'marketBag' },
   npc_teyze2: { role: 'teyze', skin: '#dda882', acc: '#6f3654', top: '#2b3d63', bottom: '#222b42', headwear: 'hijab', coat: true, coatCol: '#324670' },
+  npc_teyze3: { role: 'teyze', skin: '#e3b28e', acc: '#cfa15a', top: '#2c2930', bottom: '#232028', headwear: 'hijab', leopard: true, coat: true, coatCol: '#38343d', item: 'marketBag' },
   npc_amca1: { role: 'amca', skin: '#deb089', hair: '#c8ccd4', acc: '#f4f4f0', top: '#4a5568', bottom: '#2c313d', headwear: 'takke', beard: true, coat: true, coatCol: '#59657a', item: 'tesbih' },
   npc_amca2: { role: 'amca', skin: '#d8a57d', hair: '#b8bdc7', acc: '#4f463d', top: '#5a4a3f', bottom: '#33302c', headwear: 'flatcap', beard: true, coat: true, coatCol: '#69584c', item: 'cane' },
-  npc_sandler: { role: 'sandler', skin: '#d9a47e', hair: '#735842', acc: '#8c5332', top: '#4e5948', bottom: '#383d3a', headwear: 'beanie', beard: true, coat: true, coatCol: '#5b6654', sleepingBag: true },
+  npc_sandler: { role: 'sandler', skin: '#d9a47e', hair: '#735842', acc: '#8c5332', top: '#4e5948', bottom: '#383d3a', headwear: 'beanie', beard: true, coat: true, coatCol: '#5b6654', sleepingBag: true, pushCart: true },
 };
 
 const atlas = {};

@@ -76,9 +76,9 @@
   fit();
 
   /* ---------- Bildschirme ---------- */
-  function show(id) {
+  function show(id, stateName) {
     ['menu', 'pause', 'over'].forEach((o) => $(o).classList.toggle('show', o === id));
-    wrap.dataset.state = id || 'playing';
+    wrap.dataset.state = stateName || id || 'playing';
   }
 
   function start() {
@@ -88,6 +88,15 @@
     G.Input.reset();
     game.start();
     show(null);
+  }
+
+  function watch() {
+    if (G.isTouch) goFullscreen();
+    G.Audio.init();
+    G.Audio.click();
+    G.Input.reset();
+    game.watch();
+    show(null, 'watch');
   }
 
   function toMenu() {
@@ -128,6 +137,8 @@
   }
 
   $('btn-start').addEventListener('click', start);
+  $('btn-watch').addEventListener('click', watch);
+  $('btn-back').addEventListener('click', toMenu);
   $('btn-restart').addEventListener('click', start);
   $('btn-resume').addEventListener('click', resume);
   $('btn-menu').addEventListener('click', toMenu);
@@ -149,8 +160,10 @@
     } else if (k === 'KeyP' || k === 'Escape') {
       if (game.state === 'playing') pause();
       else if (game.state === 'paused') resume();
+      else if (game.state === 'watch') toMenu();
     } else if (k === 'Enter' || k === 'Space') {
       if (game.state === 'menu') start();
+      else if (game.state === 'watch' && k === 'Enter') toMenu();
       else if (game.state === 'paused' && k === 'Enter') resume();
       else if (game.state === 'over' && performance.now() - overAt > 700) start();
     }

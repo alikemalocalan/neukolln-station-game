@@ -82,6 +82,8 @@ canvas, .pix {
 .icon:hover { background: #2c3045; }
 .icon:active { transform: translate(calc(var(--u) * 3px), calc(var(--u) * 3px)); box-shadow: none; }
 #wrap:not([data-state="playing"]) #btn-pause { display: none; }
+#wrap:not([data-state="watch"]) #btn-back { display: none; }
+#wrap[data-state="watch"] .topbar { top: calc(var(--u) * 15px); }
 
 /* ---------- Overlays ---------- */
 .overlay {
@@ -196,6 +198,25 @@ button.big:hover, button.small:hover { filter: brightness(1.1); }
 button.big:active, button.small:active {
   transform: translate(calc(var(--u) * 5px), calc(var(--u) * 5px));
   box-shadow: none;
+}
+
+.menu-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 14px);
+  flex-wrap: wrap;
+}
+.menu-actions button.big { margin: 0; }
+button.big.watch {
+  font-size: calc(var(--u) * 20px);
+  padding: calc(var(--u) * 13px) calc(var(--u) * 22px);
+  background: #2d6cdf;
+  letter-spacing: calc(var(--u) * 2px);
+  box-shadow:
+    inset calc(var(--u) * -5px) calc(var(--u) * -5px) 0 #1b4494,
+    inset calc(var(--u) * 5px) calc(var(--u) * 5px) 0 #5f9aff,
+    calc(var(--u) * 6px) calc(var(--u) * 6px) 0 #000;
 }
 
 .best { margin-top: calc(var(--u) * 12px); color: #4a4a4a; }

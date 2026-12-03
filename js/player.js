@@ -8,6 +8,12 @@
   const SOUND_WORDS = ['PRRT!', 'PFFFF', 'BRRAP!', 'PÖÖT!', 'SCHAS!', 'TRÖÖT!', 'BRRRT!'];
   const SILENT_WORDS = ['*PSSST*', '*FSSS*', '*SCHLEICH*'];
   const THOUGHTS = ['NUR NO A BISSL...', 'GLEI PLATZ I...', 'WO BLEIBT DA ZUG?!', 'HOIT NO AUS!'];
+  const DONE_LINES = [
+    'ENDLI AUS! PUH...',
+    "SO, DES WOAR'S ENDLI!",
+    'GOTT SEI DANK, ENDLI VOABEI!',
+    'NA ENDLI! WOS FÜR A ERLÖSUNG!',
+  ];
   const START_THRESHOLD = 0.04;
   const STOP_THRESHOLD = 0.005;
 
@@ -16,7 +22,11 @@
     silent: { rate: 0.14, smell: 2.4, range: 250, puffs: 9, points: 700 },
   };
   const TRAIN_SMELL = 0.15;
-  const MOOD_FRAME = { normal: 0, strain: 1, panic: 2, relief: 3, sneak: 4, shame: 5 };
+  const MOOD_FRAME = {
+    normal: 0, strain: 1, panic: 2, relief: 3, sneak: 4, shame: 5,
+    hair_play: 7, phone_look: 8, look_train: 9, wipe_a: 10, wipe_b: 11,
+  };
+  const WATCH_POSES = ['hair_play', 'phone_look', 'normal', 'look_train'];
 
   class Player {
     constructor() {
@@ -44,8 +54,31 @@
       this.steamAcc = 0;
       this.growlTimer = G.rand(5, 8);
       this.thoughtCd = 3;
+      this.watchTimer = 1.6;
+      this.wipeTimer = 0;
       this.mood = 'normal';
       this.time = 0;
+    }
+
+    /** Ruhiger Bildschirmschoner-Modus: Haare richten, aufs Handy schauen, Zug beobachten */
+    updateWatch(dt, trains) {
+      this.time += dt;
+      this.pressure = 0.12;
+      this.smell = 0;
+      this.smellR = 0;
+      this.releasing = false;
+      this.mode = null;
+      if (trains && (trains.state === 'announce' || trains.state === 'passing')) {
+        this.mood = 'look_train';
+        this.watchTimer = 1.2;
+        return;
+      }
+      this.watchTimer -= dt;
+      if (this.watchTimer <= 0) {
+        this.watchTimer = G.rand(2.4, 4.6);
+        const choices = WATCH_POSES.filter((m) => m !== this.mood);
+        this.mood = G.pick(choices);
+      }
     }
 
     get combo() {
@@ -69,6 +102,7 @@
       const wind = game.station.trains.covering;
       this.time += dt;
       this.thoughtCd = Math.max(0, this.thoughtCd - dt);
+      this.wipeTimer = Math.max(0, this.wipeTimer - dt);
 
       this.pressure += 0.058 * (1 + (L - 1) * 0.14) * dt;
 
@@ -87,8 +121,10 @@
       const next = wantMode && enough ? wantMode : null;
       if (next !== this.mode) {
         const keepCombo = this.releasing && next !== null;
+        const finishedGas = this.releasing && next === null && (!enough || (this.releaseTime >= 0.3 && this.pressure <= 0.05));
         this.stop();
         if (next) {
+          this.wipeTimer = 0;
           this.releasing = true;
           this.mode = next;
           if (!keepCombo) {
@@ -101,6 +137,11 @@
             fx.text(this.x + side, G.FLOOR_Y - 115, G.pick(SOUND_WORDS), { color: '#c6f06b', size: 26 });
           } else {
             fx.text(this.x + side, G.FLOOR_Y - 115, G.pick(SILENT_WORDS), { color: '#b9c98a', size: 18 });
+          }
+        } else if (finishedGas) {
+          this.wipeTimer = 0.9;
+          if (!G.Dialog.hasFinal()) {
+            G.Dialog.say(this, G.pick(DONE_LINES), { kind: 'speech', color: '#2b2b2b', life: 2.1, pitch: this.pitch });
           }
         }
       }
@@ -172,6 +213,7 @@
       }
 
       if (this.releasing) this.mood = this.mode === 'silent' ? 'sneak' : 'relief';
+      else if (this.wipeTimer > 0) this.mood = Math.floor(this.wipeTimer * 9) % 2 ? 'wipe_a' : 'wipe_b';
       else if (game.crowd.anyNear() && this.pressure > 0.65) this.mood = 'panic';
       else if (this.pressure > 0.6) this.mood = 'strain';
       else this.mood = 'normal';

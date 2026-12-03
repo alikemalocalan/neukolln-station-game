@@ -190,12 +190,13 @@ the page with the animations stripped.
 - NPCs in the cloud get `sick = 1.2` (green face). Waiting NPCs leave faster (`waitT −= 2·dt`),
   and walking ones hurry (×1.6).
 - **Remarks** (`G.Dialog`, comic balloons above speakers):
-  - Each NPC remarks at most once (`n.remarked`). Up to 3 balloons may be open simultaneously, with typewriter effect + `G.Audio.blip(pitch)` and anti-overlap layout.
-  - Global cooldown of 2.5 s. A remark balloon lives 2.4 s. Not shown during blame cooldown or when a `final` shout balloon is up.
-  - `smell < 0.45` → **whisper** balloon (dashed border), mild dialect/Neukölln line.
-  - `smell ≥ 0.45` → **speech** balloon, orange warning text.
+  - Each NPC remarks at most once (`n.remarked`). Up to 4 balloons may be open simultaneously, with readable typewriter animation (`17` chars/s speech/thought, `14` whisper, `24` shout, `1.6×` pause on `, . ! ?`, per-line left anchoring) + `G.Audio.blip(pitch)` and anti-overlap layout.
+  - All spoken/shouted/mild NPC and player dialogue uses the same crisp pixel box with dark `#18141c` outline, name tag, and tail (`thought` uses cloud circles).
+  - Non-elderly NPCs (`young`) grumble immediately in a box as soon as `smell > 0.04` inside `smellR` (no global cooldown blocking them). Elderly NPCs use the `2.5 s` remark cooldown above `G.SMELL_MIN (0.12)`. Each balloon lives `max(baseLife, typeDur + 1.8 s)` so text remains readable after typing completes. Not shown during blame cooldown or when a `final` balloon is up.
+  - `smell < 0.45` → mild dialect/Neukölln line (dark text).
+  - `smell ≥ 0.45` → warning line (orange text).
   - High pressure (> 78%) triggers an occasional **thought** balloon above the woman (`NUR NO A BISSL...`).
-  - The final line on game over is a red **shout** balloon (jagged border) that never expires.
+  - The final line on game over is red text inside a cream-tinted box that never expires.
 
 ### 5.6 Trains (`scene.js Trains`)
 - States: `idle → announce (1.8 s, chime, DB display blinking `VORSICHT! ZUGDURCHFAHRT!` / line) → passing → idle`.
@@ -244,7 +245,7 @@ A dotted ring rotates around it.
 ### 5.10 Player moods (face)
 `normal`, `strain` (red face, sweat), `panic` (someone near and pressure > 0.65), `relief`
 (loud release, eyes closed), `sneak` (silent release, innocent side glance), `shame` (hands on
-face after losing), `wipe_a`/`wipe_b` (brief 0.9 s swipe behind her skirt when gas empties, with an Austrian `"finally done"` speech balloon), plus `hair_play`/`phone_look`/`look_train` in `watch` mode. Above 0.85 pressure, white steam puffs come out of her head.
+face after losing), `wipe_a`/`wipe_b` (brief 0.9 s wiping sweat off her forehead with the back of her hand when gas empties, with an Austrian `"finally done"` speech balloon), plus `hair_play`/`phone_look`/`look_train` in `watch` mode. Above 0.85 pressure, white steam puffs come out of her head.
 
 ---
 
@@ -298,7 +299,7 @@ the dialect.
 | **WARN** remark | `OIDA, WOS RIACHT DO SO?!` · `PFUI DEIXL!` · `HEAST, DO STINKT WOS!` · `NA GEH, DES IS JO GRAUSIG!` + Elder immigrant (`ALLAH ALLAH, DES IS JO GRAUSIG!` · `HEAST, SCHÄM DI!`) |
 | **Scapegoat** | Bystanders: `DES WOA SICHA DA SANDLER!` · `OIDA, DA HAWERER DO STINKT SCHO WIEDA!` · `GEH, SCHLEICH DI!` / Homeless: `I WOA'S NED, HEAST!` · `DES WOA DE FESCHE DO!` · `I RIACH NUR NOCH PFAND!` / Repeat: `HEAST, DER IS SCHO WEG... DU WOARST DES!` |
 | Thought (player) | `NUR NO A BISSL...` · `GLEI PLATZ I...` · `WO BLEIBT DA ZUG?!` · `HOIT NO AUS!` |
-| Gas-finished (player) | `ENDLI AUS! PUH...` · `SO, DES WOAR'S ENDLI!` · `GOTT SEI DANK, ENDLI VOABEI!` · `NA ENDLI! WOS FÜR A ERLÖSUNG!` |
+| Gas-finished (player) | `PUH! ENDLI VOABEI!` · `GOTT SEI DANK, NO AMOI GUAT GANGA!` · `SO, DES WOAR'S ENDLI!` · `NA ENDLI! WOS FÜR A ERLÖSUNG!` |
 | HUD labels | PUNKTE, LEVEL, REKORD, BAUCHDRUCK ("HÜFE! n%" above 80 %), VERDACHT |
 | HUD status | PASST · ZUG KUMMT · GEMMA! · GLEI AUS! · SCHNÜFFL! · OBACHT! |
 | Touch pads | LEISE "HALTN · SCHLEICHA" (left) · LAUT "HALTN · SCHAS" (right) |

@@ -9,9 +9,9 @@
   const SILENT_WORDS = ['*PSSST*', '*FSSS*', '*SCHLEICH*'];
   const THOUGHTS = ['NUR NO A BISSL...', 'GLEI PLATZ I...', 'WO BLEIBT DA ZUG?!', 'HOIT NO AUS!'];
   const DONE_LINES = [
-    'ENDLI AUS! PUH...',
+    'PUH! ENDLI VOABEI!',
+    'GOTT SEI DANK, NO AMOI GUAT GANGA!',
     "SO, DES WOAR'S ENDLI!",
-    'GOTT SEI DANK, ENDLI VOABEI!',
     'NA ENDLI! WOS FÜR A ERLÖSUNG!',
   ];
   const START_THRESHOLD = 0.04;

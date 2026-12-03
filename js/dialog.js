@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const G = window.G;
-  const MAX_BALLOONS = 3;
+  const MAX_BALLOONS = 4;
 
   function wrapLines(str, maxChars) {
     const words = String(str).split(' ');
@@ -56,23 +56,29 @@
         else this.list.shift();
       }
       const kind = o.kind || 'speech';
-      const sc = kind === 'shout' && text.length <= 14 ? 3 : 2;
-      const lines = wrapLines(text, sc === 3 ? 13 : 25);
+      const str = String(text);
+      const sc = kind === 'shout' && str.length <= 14 ? 3 : 2;
+      const lines = wrapLines(str, sc === 3 ? 13 : 25);
+      const rate = kind === 'shout' ? 24 : kind === 'whisper' ? 14 : 17;
+      const punct = (str.match(/[,.!?]/g) || []).length;
+      const typeDur = (str.length + punct * 0.6) / rate;
+      const baseLife = o.life !== undefined ? o.life : 2.6;
       const b = {
         speaker,
-        text: String(text),
+        text: str,
         lines,
         sc,
         kind,
         tag: o.tag !== undefined ? o.tag : (speaker.label || ''),
         color: o.color || (kind === 'thought' ? '#354a6b' : '#1b1b1b'),
         pitch: o.pitch || speaker.pitch || 440,
-        life: o.final ? 0 : (o.life !== undefined ? o.life : 2.6),
+        // Genug Lesezeit nach Ende der Tipp-Animation garantieren
+        life: o.final ? 0 : Math.max(baseLife, typeDur + 1.8),
         final: !!o.final,
         t: 0,
-        chars: kind === 'shout' ? String(text).length : 0,
+        chars: 0,
         charAcc: 0,
-        rate: kind === 'whisper' ? 76 : 96,
+        rate,
         quiet: !!o.quiet,
       };
       if (kind === 'shout' && !b.quiet) G.Audio.blip(b.pitch * 1.25);
@@ -87,8 +93,10 @@
         if (b.chars < b.text.length) {
           b.charAcc += dt * b.rate;
           while (b.charAcc >= 1 && b.chars < b.text.length) {
-            b.charAcc -= 1;
             const ch = b.text[b.chars];
+            const step = (ch === ',' || ch === '.' || ch === '!' || ch === '?') ? 1.6 : 1;
+            if (b.charAcc < step) break;
+            b.charAcc -= step;
             b.chars++;
             if (!b.quiet && ch && ch !== ' ' && b.chars % 2 === 1) {
               G.Audio.blip(b.pitch);
@@ -165,7 +173,7 @@
     }
 
     drawOne(ctx, b, x, y, w, h, sx, sy) {
-      const pop = G.easeOutBack(Math.min(1, b.t * 6));
+      const pop = G.easeOutBack(Math.min(1, b.t * 4.5));
       const cx = x + w / 2, cy = y + h / 2;
       const shakeX = b.kind === 'shout' && b.t < 0.7 ? Math.round(Math.sin(b.t * 58) * 2) : 0;
       const shakeY = b.kind === 'shout' && b.t < 0.7 ? Math.round(Math.cos(b.t * 46) * 1.5) : 0;
@@ -175,15 +183,11 @@
       ctx.scale(pop, pop);
       ctx.translate(-w / 2, -h / 2);
 
-      // Blasen-Form nach Typ
-      if (b.kind === 'shout') {
-        this.drawShoutBox(ctx, w, h);
-      } else if (b.kind === 'thought') {
+      // Einheitliche saubere Comic-Box für alle Sprech-/Ruf-/Flüsterblasen (wie bei der Hauptfigur)
+      if (b.kind === 'thought') {
         this.drawThoughtBox(ctx, w, h, sx - x, sy - y);
-      } else if (b.kind === 'whisper') {
-        this.drawWhisperBox(ctx, w, h);
       } else {
-        this.drawSpeechBox(ctx, w, h);
+        this.drawSpeechBox(ctx, w, h, b.kind === 'shout' ? '#fff8dc' : '#ffffff');
       }
 
       // Schwänzchen zur Mund-Position (nicht bei Thought, da gibt's Wölkchen)
@@ -209,7 +213,7 @@
         G.Pix.text(ctx, b.tag, tx0 + 4, ty0 + 5.5, { scale: 1, color: '#18141c', baseline: 'middle' });
       }
 
-      // Schreibmaschinen-Text
+      // Schreibmaschinen-Text (pro Zeile fest zentriert, damit Zeichen beim Tippen nicht springen)
       const padX = b.kind === 'shout' ? 16 : 12;
       const padY = b.kind === 'shout' ? 12 : 9;
       const lineH = 7 * b.sc + 4;
@@ -220,21 +224,22 @@
         const part = ln.slice(0, rem);
         rem -= ln.length + 1;
         if (part) {
-          G.Pix.text(ctx, part, w / 2, padY + i * lineH, {
-            scale: b.sc, color: b.color, align: 'center',
+          const startX = Math.round((w - G.Pix.measure(ln, b.sc)) / 2);
+          G.Pix.text(ctx, part, startX, padY + i * lineH, {
+            scale: b.sc, color: b.color, align: 'left',
           });
         }
       }
       ctx.restore();
     }
 
-    drawSpeechBox(ctx, w, h) {
+    drawSpeechBox(ctx, w, h, fill) {
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.fillRect(4, 4, w, h);
       ctx.fillStyle = '#18141c';
       ctx.fillRect(2, 0, w - 4, h);
       ctx.fillRect(0, 2, w, h - 4);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = fill || '#ffffff';
       ctx.fillRect(3, 3, w - 6, h - 6);
     }
 

@@ -58,6 +58,14 @@
   const WARN_GENERAL = ['OIDA, WOS RIACHT DO SO?!', 'PFUI DEIXL!', 'HEAST, DO STINKT WOS!', 'NA GEH, DES IS JO GRAUSIG!'];
   const WARN_ELDER_IMM = ['ALLAH ALLAH, DES IS JO GRAUSIG!', 'HEAST, SCHÄM DI!'];
   const TECHNO_LINE = 'DES IS JA WIE IM BERGHAIN-KLO!';
+  const YOUNG_GRUMBLE = [
+    'BAH, WOS RIACHT DO SO?!',
+    'OIDA, PFUI!',
+    'HEAST, GRAUSIG...',
+    'WER STINKT DO SO?!',
+    'NA GEH, OIDA...',
+    'PUH, WOS IS DES?!',
+  ];
 
   const BLAME_BYSTANDER = [
     'DES WOA SICHA DA SANDLER!',
@@ -71,10 +79,14 @@
   ];
   const REPEAT_CAUGHT = 'HEAST, DER IS SCHO WEG... DU WOARST DES!';
 
+  function pickYoungGrumble(n) {
+    if (n.role === 'techno' && Math.random() < 0.45) return TECHNO_LINE;
+    return G.pick(YOUNG_GRUMBLE);
+  }
+
   function pickMildLine(n) {
     if (n.role === 'teyze') return G.pick(MILD_TEYZE);
     if (n.role === 'amca') return G.pick(MILD_AMCA);
-    if (n.role === 'techno' && Math.random() < 0.45) return TECHNO_LINE;
     return G.pick(MILD_GENERAL);
   }
 
@@ -272,15 +284,27 @@
           n.face = n.x < G.ZONE.x ? 1 : -1;
           continue;
         }
-        if (!frozen && n.kind !== 'homeless' && smell > SMELL_MIN && this.inSmell(n, smellR)) {
-          n.sick = 1.2;
-          if (n.state === 'wait') n.waitT -= dt * 2;
-          if (!n.remarked && this.remarkCd <= 0 && !G.Dialog.hasFinal() && !(gameTime - this.lastBlameAt < 2.2)) {
+        if (!frozen && n.kind !== 'homeless' && this.inSmell(n, smellR)) {
+          if (smell > SMELL_MIN) {
+            n.sick = 1.2;
+            if (n.state === 'wait') n.waitT -= dt * 2;
+          }
+          const noFinal = !G.Dialog.hasFinal() && !(gameTime - this.lastBlameAt < 2.2);
+          // Nicht-Ältere grummeln sofort in einer Box, sobald sie auch nur leicht was riechen
+          if (n.group === 'young' && smell > 0.04 && !n.remarked && noFinal) {
+            n.remarked = true;
+            const strong = smell >= 0.45;
+            G.Dialog.say(n, strong ? pickWarnLine(n) : pickYoungGrumble(n), {
+              kind: 'speech',
+              color: strong ? '#d35400' : '#2b2b2b',
+              life: 2.3,
+            });
+          } else if (n.group !== 'young' && smell > SMELL_MIN && !n.remarked && this.remarkCd <= 0 && noFinal) {
             n.remarked = true;
             this.remarkCd = 2.5;
             const strong = smell >= 0.45;
             G.Dialog.say(n, strong ? pickWarnLine(n) : pickMildLine(n), {
-              kind: strong ? 'speech' : 'whisper',
+              kind: 'speech',
               color: strong ? '#d35400' : '#2b2b2b',
               life: 2.4,
             });

@@ -147,16 +147,11 @@ function drawPlayerFrame(mood, loudFlutter) {
     b.rect(cx - 2, 37 + br, 4, 7, hex2rgb('#8fe5ff'));
     b.set(cx - 1, 38 + br, [255, 255, 255]);
   } else if (mood === 'wipe_a' || mood === 'wipe_b') {
-    // Linker Arm an der Hüfte, rechter Arm wischt hinter dem Minirock ab
+    // Linker Arm an der Hüfte; rechter Arm wird nach dem Gesicht/Haar gezeichnet (vor der Stirn)
     b.capsule(cx - 13, 34 + br, 3.3, cx - 15, 45 + br, 2.9, moh);
     b.capsule(cx - 15, 45 + br, 2.9, cx - 11, 56 + br, 2.3, moh);
     b.ellipse(cx - 11, 58 + br, 2.3, 2.7, sk);
-    const wx = mood === 'wipe_a' ? cx + 6 : cx + 1;
-    b.capsule(cx + 13, 34 + br, 3.2, cx + 15, 47 + br, 2.8, moh);
-    b.capsule(cx + 15, 47 + br, 2.8, wx, 67, 2.3, moh);
-    b.ellipse(wx - 1, 69, 2.6, 2.8, sk);
-    // Kleiner Wisch-Bewegungsstrich am Rocksaum
-    b.rect(wx + (mood === 'wipe_a' ? -6 : 4), 71, 4, 1, sil.hi1);
+    b.capsule(cx + 13, 34 + br, 3.2, cx + 17, 29 + br, 2.8, moh);
   } else {
     const ain = sq * 1.5;
     for (const s of [-1, 1]) {
@@ -302,6 +297,15 @@ function drawPlayerFrame(mood, loudFlutter) {
   b.set(cx - 5, 8 + br, pink.hi2);
   b.set(cx + 2, 8 + br, pink.hi2);
 
+  if (mood === 'wipe_a' || mood === 'wipe_b') {
+    // Unterarm + Handrücken sichtbar VOR der Stirn (Schweiß abwischen)
+    const hx = mood === 'wipe_a' ? cx - 1 : cx + 5;
+    b.capsule(cx + 17, 29 + br, 2.7, hx + 4, 14 + br, 2.2, moh);
+    b.ellipse(hx, 13 + br, 3.4, 2.1, sk);
+    b.rect(hx + (mood === 'wipe_a' ? 5 : -6), 12 + br, 3, 1, sil.hi2);
+    b.set(cx + (mood === 'wipe_a' ? 7 : 9), 15 + br, hex2rgb('#7fd0ff'));
+  }
+
   b.applySelOut();
   return b;
 }
@@ -385,6 +389,13 @@ function drawNpcFrame(cfg, frameIdx) {
           b.set(px, py, [242, 240, 234]);
         }
       }
+      if (cfg.role === 'sandler' && isFront) {
+        // Knie-Riss + Flicken auf der alten Hose
+        b.rect(kneeX - 2, 83, 4, 3, sk.sh1);
+        b.rect(kneeX - 1, 84, 2, 1, sk.mid);
+        b.rect(kneeX - 2, 92, 4, 4, hex2rgb('#6b5a48'));
+        b.set(kneeX - 2, 92, bot.sh2);
+      }
     }
 
     // Schuhe (Sneaker / Plateau / Loafer / flache Schuhe)
@@ -398,7 +409,7 @@ function drawNpcFrame(cfg, frameIdx) {
       b.rect(footX - 3, 107, 9, 2, [255, 255, 255]);
     } else {
       b.poly([[footX - 3, 103], [footX + 6, 104], [footX + 6, 108], [footX - 3, 108]], shoe.mid);
-      b.rect(footX - 1, 104, 4, 2, shoe.hi1);
+      b.rect(footX - 1, 104, 4, 2, cfg.role === 'sandler' ? hex2rgb('#7d7063') : shoe.hi1);
     }
   };
   drawLeg(-st, false);
@@ -429,6 +440,19 @@ function drawNpcFrame(cfg, frameIdx) {
       b.capsule(cx - 10, ty + 4, 3.8, cx - 10, ty + 20, 3.8, acc);
       b.rect(cx - 14, ty + 8, 8, 1, coat.sh2);
       b.rect(cx - 14, ty + 15, 8, 1, coat.sh2);
+    }
+    if (cfg.role === 'sandler') {
+      // Flicken, Abnutzung, Riss (alter Pulli sichtbar) & ausgefranster Saum
+      b.rect(cx - 6, ty + 28, 6, 6, hex2rgb('#7d6346'));
+      b.set(cx - 6, ty + 28, coat.sh2);
+      b.set(cx - 1, ty + 33, coat.sh2);
+      b.rect(cx + 2, ty + 18, 4, 5, hex2rgb('#69503d')); // Riss: alter Pullover darunter
+      b.rect(cx + 3, ty + 19, 2, 3, hex2rgb('#8c6b50'));
+      // Ausgefranste Mantel-Unterkante
+      for (const fx of [-9, -5, 0, 4, 8]) {
+        b.rect(cx + fx, coatBot - 2, 2, 3, coat.sh2);
+        b.set(cx + fx + 2, coatBot, coat.sh1);
+      }
     }
   } else if (cfg.dress) {
     b.poly([[cx - 7, ty], [cx + 7, ty], [cx + 7, ty + 22], [cx - 7, ty + 22]], top.mid);
@@ -593,9 +617,10 @@ function drawNpcFrame(cfg, frameIdx) {
     b.ellipse(cx + 20, ty + 3, 2.2, 2.0, sk);
     b.rect(cx + 21, ty + 2, 3, 1, sk.hi1);
   } else if (cfg.pushCart) {
-    // Arm nach vorn zum Einkaufswagen-Griff
+    // Arm nach vorn zum Einkaufswagen-Griff (mit Ellbogen-Flicken beim Sandler)
     b.capsule(cx + 1, ty + 4, 3.0, cx + 11, ty + 14, 2.5, armR);
     b.capsule(cx + 11, ty + 14, 2.4, cx + 18, ty + 16, 2.0, armR);
+    b.rect(cx + 9, ty + 12, 3, 3, hex2rgb('#7d6346'));
     b.ellipse(cx + 19, ty + 16, 2.2, 2.2, sk);
   } else {
     const fElX = cx + st * 0.45;

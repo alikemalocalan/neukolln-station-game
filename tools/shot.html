@@ -21,21 +21,21 @@ G.Sprites.ready(() => {
   tyL.x=675; tyL.face=-1; tyL.state='wait'; tyL.waitT=99;
   g.trains.state='passing'; g.trains.x=140; g.draw();
 
-  // 2) Haare richten im Watch-Modus + Leoparden-Teyze + Styler
-  let g2=new G.Game(mk(),{}); g2.watch(); sim(g2,1,null);
-  g2.player.mood='hair_play';
-  g2.crowd.list.length=0; g2.crowd.spawnT=99;
+  // 2) Spiel-Modus: Alle Nicht-Älteren (Styler + Techno) grummeln sofort bei leichtem Gstank (+ Teyze)
+  let g2=new G.Game(mk(),{}); g2.start(); sim(g2,9,null); g2.crowd.list.length=0; g2.crowd.spawnT=99;
   let st=g2.crowd.spawn(3,{sheet:'npc_styler',role:'styler',label:'STYLER',group:'young',pitch:470});
   st.x=265; st.face=1; st.state='wait'; st.waitT=99;
+  let tc=g2.crowd.spawn(3,{sheet:'npc_techno',role:'techno',label:'TECHNO',group:'young',pitch:380});
+  tc.x=365; tc.face=1; tc.state='wait'; tc.waitT=99;
   let ty=g2.crowd.spawn(3,{sheet:'npc_teyze3',role:'teyze',label:'TEYZE',group:'elder_immigrant',pitch:505,slow:true});
   ty.x=670; ty.face=-1; ty.state='wait'; ty.waitT=99;
-  g2.trains.state='idle'; g2.trains.echo=0; g2.trains.timer=99;
-  g2.draw();
+  g2.trains.state='idle'; g2.trains.echo=0; g2.trains.timer=99; g2.player.pressure=0.82;
+  sim(g2,1.4,'silent'); g2.draw();
 
-  // 3) Spiel-Modus: Gas komplett leer → Abwischen + Spruch ("ENDLI AUS!...")
-  let g3=new G.Game(mk(),{}); g3.start(); sim(g3,2,null); g3.crowd.list.length=0; g3.crowd.spawnT=99;
+  // 3) Spiel-Modus: Gas komplett leer → Stirn abwischen + Spruch (mitten im Tippen)
+  let g3=new G.Game(mk(),{}); g3.start(); sim(g3,9,null); g3.crowd.list.length=0; g3.crowd.spawnT=99;
   g3.trains.state='idle'; g3.trains.echo=0; g3.trains.timer=99; g3.player.pressure=0.22;
-  sim(g3,0.65,'loud'); sim(g3,0.28,null); g3.draw();
+  sim(g3,0.65,'loud'); sim(g3,0.55,null); g3.draw();
 
   document.title=JSON.stringify({
     m1:g.player.mood, m2:g2.player.mood, m3:g3.player.mood,

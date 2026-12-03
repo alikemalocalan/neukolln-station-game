@@ -1,0 +1,289 @@
+/* Comic-Sprechblasen direkt über den Köpfen (Speech, Shout, Whisper, Thought),
+ * Schreibmaschinen-Effekt mit Blip-Sound und Überlappungs-Vermeidung. */
+(function () {
+  'use strict';
+  const G = window.G;
+  const MAX_BALLOONS = 3;
+
+  function wrapLines(str, maxChars) {
+    const words = String(str).split(' ');
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= maxChars) cur += ' ' + w;
+      else {
+        lines.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  class DialogManager {
+    constructor() {
+      this.list = [];
+    }
+
+    reset() {
+      this.list.length = 0;
+    }
+
+    hasFinal() {
+      return this.list.some((b) => b.final);
+    }
+
+    /**
+     * @param {{x:number,y:number,label?:string,pitch?:number}} speaker
+     * @param {string} text
+     * @param {object} [o]
+     */
+    say(speaker, text, o) {
+      if (!speaker || !text) return null;
+      o = o || {};
+      // Eine Blase pro Sprecher: alte Blase desselben Sprechers ersetzen
+      for (let i = this.list.length - 1; i >= 0; i--) {
+        if (this.list[i].speaker === speaker) this.list.splice(i, 1);
+      }
+      while (this.list.length >= MAX_BALLOONS) {
+        const idx = this.list.findIndex((b) => !b.final);
+        if (idx >= 0) this.list.splice(idx, 1);
+        else this.list.shift();
+      }
+      const kind = o.kind || 'speech';
+      const sc = kind === 'shout' && text.length <= 14 ? 3 : 2;
+      const lines = wrapLines(text, sc === 3 ? 13 : 20);
+      const b = {
+        speaker,
+        text: String(text),
+        lines,
+        sc,
+        kind,
+        tag: o.tag !== undefined ? o.tag : (speaker.label || ''),
+        color: o.color || (kind === 'thought' ? '#354a6b' : '#1b1b1b'),
+        pitch: o.pitch || speaker.pitch || 440,
+        life: o.final ? 0 : (o.life !== undefined ? o.life : 2.6),
+        final: !!o.final,
+        t: 0,
+        chars: kind === 'shout' ? String(text).length : 0,
+        charAcc: 0,
+        rate: kind === 'whisper' ? 54 : 74,
+        quiet: !!o.quiet,
+      };
+      if (kind === 'shout' && !b.quiet) G.Audio.blip(b.pitch * 1.25);
+      this.list.push(b);
+      return b;
+    }
+
+    update(dt) {
+      for (let i = this.list.length - 1; i >= 0; i--) {
+        const b = this.list[i];
+        b.t += dt;
+        if (b.chars < b.text.length) {
+          b.charAcc += dt * b.rate;
+          while (b.charAcc >= 1 && b.chars < b.text.length) {
+            b.charAcc -= 1;
+            const ch = b.text[b.chars];
+            b.chars++;
+            if (!b.quiet && ch && ch !== ' ' && b.chars % 2 === 1) {
+              G.Audio.blip(b.pitch);
+            }
+          }
+        }
+        if (b.life > 0 && b.t >= b.life) this.list.splice(i, 1);
+      }
+    }
+
+    /** Alle offenen Blasen nach Y sortiert und überlappungsfrei auf UI-Ebene zeichnen */
+    draw(ctx) {
+      if (!this.list.length) return;
+      const items = this.list.slice().sort((a, b) => a.speaker.y - b.speaker.y);
+      const placed = [];
+
+      // Schutzboxen: Gesicht/Körper der Spielerin & HUD-Ecken
+      const playerFace = { x: G.ZONE.x - 34, y: G.ZONE.y - 98, w: 68, h: 98 };
+      const hudBoxes = [
+        { x: 10, y: 10, w: 230, h: 78 },
+        { x: G.W - 224, y: 10, w: 214, h: 78 },
+      ];
+
+      for (const b of items) {
+        let maxW = 0;
+        for (const ln of b.lines) maxW = Math.max(maxW, G.Pix.measure(ln, b.sc));
+        const padX = b.kind === 'shout' ? 16 : 12;
+        const padY = b.kind === 'shout' ? 12 : 9;
+        const lineH = 7 * b.sc + 4;
+        const w = Math.max(56, maxW + padX * 2);
+        const h = b.lines.length * lineH - 4 + padY * 2;
+        const tagH = b.tag ? 16 : 0;
+
+        const sx = b.speaker.x;
+        const sy = b.speaker.y - 96;
+        let x = Math.round(G.clamp(sx - w / 2, 12, G.W - w - 12));
+        let y = Math.round(sy - h - 12);
+
+        const box = { x, y: y - tagH, w, h: h + tagH };
+        // Spielerin-Gesicht nicht verdecken (außer eigene Gedankenblase über ihrem Kopf)
+        if (b.speaker.x !== G.ZONE.x || b.speaker.y !== G.ZONE.y) {
+          if (rectsOverlap(box, playerFace)) {
+            box.y = Math.min(box.y, playerFace.y - box.h - 6);
+          }
+        }
+        // HUD oben links/rechts meiden
+        for (const hb of hudBoxes) {
+          if (rectsOverlap(box, hb)) box.y = hb.y + hb.h + 6;
+        }
+        // Andere Blasen nach oben oder seitlich verschieben
+        for (let tries = 0; tries < 6; tries++) {
+          let hit = null;
+          for (const p of placed) {
+            if (rectsOverlap(box, p)) {
+              hit = p;
+              break;
+            }
+          }
+          if (!hit) break;
+          if (hit.y - box.h - 8 >= 12) {
+            box.y = hit.y - box.h - 8;
+          } else {
+            const shift = (box.x + box.w / 2 < G.W / 2) ? (hit.x + hit.w + 8 - box.x) : (hit.x - box.w - 8 - box.x);
+            box.x = G.clamp(box.x + shift, 12, G.W - box.w - 12);
+          }
+        }
+        box.x = Math.round(G.clamp(box.x, 12, G.W - box.w - 12));
+        box.y = Math.round(G.clamp(box.y, 12, G.H - box.h - 16));
+        placed.push(box);
+
+        this.drawOne(ctx, b, box.x, box.y + tagH, w, h, sx, sy);
+      }
+    }
+
+    drawOne(ctx, b, x, y, w, h, sx, sy) {
+      const pop = G.easeOutBack(Math.min(1, b.t * 6));
+      const cx = x + w / 2, cy = y + h / 2;
+      const shakeX = b.kind === 'shout' && b.t < 0.7 ? Math.round(Math.sin(b.t * 58) * 2) : 0;
+      const shakeY = b.kind === 'shout' && b.t < 0.7 ? Math.round(Math.cos(b.t * 46) * 1.5) : 0;
+
+      ctx.save();
+      ctx.translate(cx + shakeX, cy + shakeY);
+      ctx.scale(pop, pop);
+      ctx.translate(-w / 2, -h / 2);
+
+      // Blasen-Form nach Typ
+      if (b.kind === 'shout') {
+        this.drawShoutBox(ctx, w, h);
+      } else if (b.kind === 'thought') {
+        this.drawThoughtBox(ctx, w, h, sx - x, sy - y);
+      } else if (b.kind === 'whisper') {
+        this.drawWhisperBox(ctx, w, h);
+      } else {
+        this.drawSpeechBox(ctx, w, h);
+      }
+
+      // Schwänzchen zur Mund-Position (nicht bei Thought, da gibt's Wölkchen)
+      if (b.kind !== 'thought') {
+        const tx = G.clamp(sx - x, 14, w - 22);
+        const dirY = sy > y + h ? 1 : -1;
+        const baseY = dirY > 0 ? h : 0;
+        ctx.fillStyle = '#18141c';
+        ctx.fillRect(tx - 2, baseY, 10, 6 * dirY);
+        ctx.fillRect(tx + 1, baseY + 5 * dirY, 5, 5 * dirY);
+        ctx.fillStyle = b.kind === 'shout' ? '#fff8dc' : '#ffffff';
+        ctx.fillRect(tx, baseY - 2 * dirY, 6, 6 * dirY);
+      }
+
+      // Kleiner Sprecher-Name-Tag am oberen Rand
+      if (b.tag && b.kind !== 'thought') {
+        const tw = G.Pix.measure(b.tag, 1) + 8;
+        const tx0 = 6, ty0 = -11;
+        ctx.fillStyle = '#18141c';
+        ctx.fillRect(tx0, ty0, tw, 11);
+        ctx.fillStyle = b.kind === 'shout' ? '#ffd23f' : '#e8ecf2';
+        ctx.fillRect(tx0 + 2, ty0 + 2, tw - 4, 7);
+        G.Pix.text(ctx, b.tag, tx0 + 4, ty0 + 5.5, { scale: 1, color: '#18141c', baseline: 'middle' });
+      }
+
+      // Schreibmaschinen-Text
+      const padX = b.kind === 'shout' ? 16 : 12;
+      const padY = b.kind === 'shout' ? 12 : 9;
+      const lineH = 7 * b.sc + 4;
+      let rem = b.chars;
+      for (let i = 0; i < b.lines.length; i++) {
+        if (rem <= 0) break;
+        const ln = b.lines[i];
+        const part = ln.slice(0, rem);
+        rem -= ln.length + 1;
+        if (part) {
+          G.Pix.text(ctx, part, w / 2, padY + i * lineH, {
+            scale: b.sc, color: b.color, align: 'center',
+          });
+        }
+      }
+      ctx.restore();
+    }
+
+    drawSpeechBox(ctx, w, h) {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(4, 4, w, h);
+      ctx.fillStyle = '#18141c';
+      ctx.fillRect(2, 0, w - 4, h);
+      ctx.fillRect(0, 2, w, h - 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(3, 3, w - 6, h - 6);
+    }
+
+    drawWhisperBox(ctx, w, h) {
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillRect(2, 2, w - 4, h - 4);
+      ctx.fillStyle = '#18141c';
+      for (let px = 2; px < w - 4; px += 8) {
+        ctx.fillRect(px, 0, 4, 2);
+        ctx.fillRect(px, h - 2, 4, 2);
+      }
+      for (let py = 2; py < h - 4; py += 8) {
+        ctx.fillRect(0, py, 2, 4);
+        ctx.fillRect(w - 2, py, 2, 4);
+      }
+    }
+
+    drawShoutBox(ctx, w, h) {
+      ctx.fillStyle = '#18141c';
+      ctx.fillRect(0, 0, w, h);
+      // Zackige Spitzen außen
+      for (let px = 6; px < w - 6; px += 12) {
+        ctx.fillRect(px, -4, 6, 4);
+        ctx.fillRect(px + 3, h, 6, 4);
+      }
+      for (let py = 6; py < h - 6; py += 12) {
+        ctx.fillRect(-4, py, 4, 6);
+        ctx.fillRect(w, py + 3, 4, 6);
+      }
+      ctx.fillStyle = '#fff8dc';
+      ctx.fillRect(3, 3, w - 6, h - 6);
+    }
+
+    drawThoughtBox(ctx, w, h, relX, relY) {
+      ctx.fillStyle = '#18141c';
+      ctx.fillRect(4, 0, w - 8, h);
+      ctx.fillRect(0, 4, w, h - 8);
+      ctx.fillStyle = '#f5f9ff';
+      ctx.fillRect(4, 3, w - 8, h - 6);
+      ctx.fillRect(3, 4, w - 6, h - 8);
+      // Kleine Gedanken-Kreise Richtung Kopf
+      const cx = G.clamp(relX, 12, w - 12);
+      ctx.fillStyle = '#18141c';
+      G.circle(ctx, cx, h + 6, 5);
+      G.circle(ctx, cx - 2, h + 15, 3);
+      ctx.fillStyle = '#f5f9ff';
+      G.circle(ctx, cx, h + 6, 3);
+      G.circle(ctx, cx - 2, h + 15, 1.5);
+    }
+  }
+
+  G.Dialog = new DialogManager();
+})();

@@ -1,21 +1,38 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000">
-<!-- Visual test page: renders 3 game states stacked (start hint / mild smell / warn smell). See PLAN.md §9 for the headless Chrome command. -->
-<script src="../js/utils.js"></script><script src="../js/pixelfont.js"></script><script src="../js/audio.js"></script>
-<script src="../js/input.js"></script><script src="../js/particles.js"></script><script src="../js/scene.js"></script>
-<script src="../js/crowd.js"></script><script src="../js/player.js"></script><script src="../js/hud.js"></script><script src="../js/game.js"></script>
+<!-- Visual test page: renders 3 game states stacked (start hint / mild smell + Neukölln elders / scapegoat + train). See PLAN.md §9 for the headless Chrome command. -->
+<script src="../js/utils.js"></script><script src="../js/pixelfont.js"></script><script src="../js/sprites.js"></script>
+<script src="../js/audio.js"></script><script src="../js/input.js"></script><script src="../js/particles.js"></script>
+<script src="../js/dialog.js"></script><script src="../js/scene.js"></script><script src="../js/crowd.js"></script>
+<script src="../js/player.js"></script><script src="../js/hud.js"></script><script src="../js/game.js"></script>
 <script>
 G.isTouch = true;
 function mk(){ const c=document.createElement('canvas'); c.width=960; c.height=540; c.style.display='block'; document.body.appendChild(c); return c.getContext('2d'); }
 function sim(g, secs, m){ for(let i=0;i<secs*60;i++){ G.Input.loud=m==='loud'; G.Input.silent=m==='silent'; g.update(1/60,{loud:m==='loud',silent:m==='silent',down:!!m}); } }
-// 1) Start-Hinweis
-let g=new G.Game(mk(),{}); g.start(); sim(g,1,null); g.draw();
-// 2) leichter Gstank: Oma-Spruch + Duftwolke
+
+// 1) Start-Hinweis + 3/4-Bahnsteig + Zug auf Gleis 1
+let g=new G.Game(mk(),{}); g.start(); sim(g,1,null);
+g.trains.state='passing'; g.trains.track=1; g.trains.x=180; g.draw();
+
+// 2) Leichter Gstank: Neukölln-Bewohner + Comic-Sprechblasen + Duftwolke
 let g2=new G.Game(mk(),{}); g2.start(); sim(g2,9,null); g2.crowd.list.length=0; g2.crowd.spawnT=99;
-g2.crowd.spawn(3); let n=g2.crowd.list[g2.crowd.list.length-1]; n.x=690; n.state='wait'; n.waitT=99;
-g2.trains.state='idle'; g2.trains.echo=0; g2.trains.timer=99; g2.player.pressure=0.7; sim(g2,0.5,'silent'); g2.draw();
-document.title=JSON.stringify({s:g2.player.smell.toFixed(2),R:g2.player.smellR|0,b:g2.crowd.bubble&&g2.crowd.bubble.text,z:g2.zoneState});
-// 3) viel Gstank: Warnung
+let n1=g2.crowd.spawn(3,{role:'teyze',label:'TEYZE',group:'elder_immigrant',pitch:510,headwear:'hijab',acc:'#6f3654',top:'#2b3d63',bottom:'#222b42',skin:'#dda882',coat:true,coatCol:'#324670',trolley:'oma',trolleyCol:'#7b3a59',slow:true});
+n1.x=620; n1.y=310; n1.state='wait'; n1.waitT=99;
+let n2=g2.crowd.spawn(3,{role:'techno',label:'TECHNO',group:'young',pitch:380,headwear:'bucket',hair:'#1d1c22',acc:'#2b2b34',top:'#1e1e24',bottom:'#23252c',skin:'#f1c27d',bag:true,charm:'#2ec4b6'});
+n2.x=330; n2.y=350; n2.state='wait'; n2.waitT=99;
+g2.trains.state='idle'; g2.trains.echo=0; g2.trains.timer=99; g2.player.pressure=0.82;
+sim(g2,0.7,'silent'); g2.draw();
+
+// 3) Sündenbock-Moment: Sandler mit Pfandwagen & Hund + Ankläger-Shout + Zug auf Gleis 2
 let g3=new G.Game(mk(),{}); g3.start(); sim(g3,9,null); g3.crowd.list.length=0; g3.crowd.spawnT=99;
-g3.trains.state='idle'; g3.trains.echo=0; g3.trains.timer=99; g3.player.pressure=0.9; sim(g3,2.5,'silent');
-g3.crowd.spawn(3); let m=g3.crowd.list[g3.crowd.list.length-1]; m.x=300; m.state='wait'; m.waitT=99; sim(g3,0.3,'silent'); g3.draw();
+let sand=g3.crowd.spawn(3,{kind:'homeless',role:'sandler',label:'SANDLER',group:'homeless',pitch:270,headwear:'beanie',hair:'#735842',acc:'#8c5332',top:'#4e5948',bottom:'#383d3a',skin:'#d9a47e',beard:true,coat:true,coatCol:'#5b6654',sleepingBag:true,trolley:'pfand',slow:true});
+sand.x=545; sand.y=332; sand.hasDog=true; sand.dogX=516; sand.dogY=340; sand.state='wait'; sand.waitT=99;
+let acc=g3.crowd.spawn(3,{role:'amca',label:'AMCA',group:'elder_immigrant',pitch:310,headwear:'takke',hair:'#c8ccd4',acc:'#f4f4f0',top:'#4a5568',bottom:'#2c313d',skin:'#deb089',beard:true,coat:true,coatCol:'#59657a',item:'tesbih',slow:true});
+acc.x=412; acc.y=334; acc.state='wait'; acc.waitT=99;
+g3.trains.state='idle'; g3.trains.echo=0; g3.trains.timer=99; g3.player.pressure=0.7;
+sim(g3,0.1,'loud'); g3.trains.state='passing'; g3.trains.track=2; g3.trains.x=210; sim(g3,0.3,null); g3.draw();
+
+document.title=JSON.stringify({
+  s2:g2.player.smell.toFixed(2), R2:g2.player.smellR|0, b2:G.Dialog.list.map(b=>b.tag+':'+b.text),
+  z2:g2.zoneState, sc3:Math.floor(g3.score), b3:G.Dialog.list.map(b=>b.kind+':'+b.text)
+});
 </script></body></html>

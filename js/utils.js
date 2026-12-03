@@ -5,7 +5,9 @@
 
   G.W = 960; // mantıksal genişlik
   G.H = 540; // mantıksal yükseklik
-  G.PIX = 3; // 1 Welt-Pixel = 3 logische Pixel → Welt wird in 320×180 gerendert
+  G.PIX = 2; // 1 Welt-Pixel = 2 logische Pixel → Welt wird in 480×270 gerendert
+
+  G.dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
   G.FONT = '"Trebuchet MS", "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif';
   G.CHALK_FONT = '"Chalkboard SE", "Comic Sans MS", "Segoe Print", cursive';

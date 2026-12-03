@@ -135,19 +135,19 @@
         pad(W - 321, 'LAUT', 'HALTN · SCHAS', inp.loud, '#5fd0ff');
       }
 
-      // Start-Hinweis
+      // Start-Hinweis (bleibt oberhalb ihres Kopfs bei y≈244)
       if (g.state === 'playing' && g.time < 8) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, 8 - g.time);
-        panel(ctx, W / 2 - 351, 99, 702, 101);
+        panel(ctx, W / 2 - 351, 148, 702, 86);
         const how = G.isTouch
           ? 'LINKS HALTN = LEISE  ·  RECHTS HALTN = LAUT'
           : 'LEERTASTE = LAUT  ·  L ODER SHIFT = LEISE';
         const line = (str, y, color) => P(ctx, str, W / 2, y, { scale: 2, color, align: 'center', baseline: 'middle' });
-        line(how, 117, '#ffd86b');
-        line('LAUT: NUR WENN KANA IM KREIS IS – ODER BEIM ZUG!', 139, '#ffffff');
-        line("LEISE: GEHT LANGSAM, RIACHT OWA WEIT – NED Z'VÜ!", 161, '#b6e36a');
-        line('FOAHRT A ZUG DURCH, GEHT OIS – DA RIACHT KANA WOS.', 183, '#5fd0ff');
+        line(how, 162, '#ffd86b');
+        line('LAUT: NUR WENN KANA IM KREIS IS – ODER BEIM ZUG!', 180, '#ffffff');
+        line("LEISE: GEHT LANGSAM, RIACHT OWA WEIT – NED Z'VÜ!", 198, '#b6e36a');
+        line('FOAHRT A ZUG DURCH, GEHT OIS · SANDLER = SÜNDENBOCK!', 216, '#5fd0ff');
         ctx.restore();
       }
 

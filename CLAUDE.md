@@ -4,7 +4,7 @@ Browser pixel-art game **SCHAS-ALARM** (HTML5 Canvas + vanilla JS, no build, no 
 **Read `PLAN.md` first.** It is the full design and technical reference: rules, constants,
 file map, text inventory and test workflow.
 
-Planned but **not yet implemented** v2 features: `FUTURE_FEATURES.md`. Implement them only when the user asks.
+v2 features from `FUTURE_FEATURES.md` are implemented (480×270 `G.PIX=2`, 3/4 top-down island platform, `js/sprites.js`, `js/dialog.js`, Neukölln residents, homeless scapegoat).
 
 ## Must-follow conventions
 - Reply to the user in **Turkish**.

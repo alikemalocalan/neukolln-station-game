@@ -258,6 +258,15 @@
     click() {
       tone('sine', 660, 990, 0.07, 0.1);
     },
+    blip(pitch) { // Dialog-Schreibmaschine (kurzer Sprech-Blip)
+      if (!ok()) return;
+      const f = (pitch || 440) * G.rand(0.95, 1.05);
+      tone('square', f, f * 1.04, 0.032, 0.032);
+    },
+    blame() { // Sündenbock-Moment (komischer Akzent)
+      tone('triangle', 520, 780, 0.1, 0.14);
+      tone('triangle', 780, 620, 0.14, 0.12, 0.08);
+    },
     isMuted: () => muted,
     toggleMute() {
       muted = !muted;

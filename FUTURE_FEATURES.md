@@ -1,8 +1,7 @@
-# Future Features (v2) — NOT IMPLEMENTED YET
+# Future Features (v2) — IMPLEMENTED (2026-12-03)
 
-> Status: **planned, not started.** The user asked (2026-12-03) to record these features for a
-> later implementation. Do **not** implement them until the user explicitly asks for it.
-> All design decisions are recorded in §7.
+> Status: **implemented (v2).** All design decisions in §7 were implemented on 2026-12-03.
+> See `PLAN.md` for the live technical reference.
 > Reply to the user in Turkish. In-game text stays in Austrian dialect (see `PLAN.md` §7).
 
 ---

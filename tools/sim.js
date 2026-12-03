@@ -17,7 +17,7 @@ function run(name, bot, games) {
     over = null; game.start();
     for (let f = 0; f < 60 * 600 && !over; f++) {
       const m = bot(game); const inp = { loud: m === 'loud', silent: m === 'silent', down: !!m };
-      game.update(1/60, inp); game.draw();
+      game.update(1/60, inp); if (f % 30 === 0) game.draw();
     }
     res.push(over || { reason: 'timeout', time: 600, score: game.score, level: game.level, trains: game.trains.count });
   }
@@ -26,7 +26,13 @@ function run(name, bot, games) {
   console.log(name.padEnd(12), 'time', avg('time'), 's | score', avg('score'), '| level', avg('level'), '|', JSON.stringify(reasons));
 }
 const Z = () => G.ZONE;
-const danger = g => g.crowd.list.some(n => Math.abs(n.x - Z().x) < Z().r + 25 + (n.state === 'walk' && Math.sign(Z().x - n.x) === n.dir ? 70 : 0));
+const dist = n => G.dist(n.x, n.y, Z().x, Z().y);
+const danger = g => g.crowd.list.some(n => {
+  if (n.kind === 'homeless') return false;
+  const d = dist(n);
+  const approaching = (Z().x - n.x) * (n.tx - n.x) + (Z().y - n.y) * (n.ty - n.y) > 0;
+  return d < Z().r + 22 + (n.state !== 'wait' && approaching ? 48 : 0);
+});
 const smartLoud = g => {
   const p = g.player, tr = g.trains;
   if (tr.covering && (tr.state === 'passing' || !g.crowd.anyNear())) return p.pressure > 0.02 ? 'loud' : null;
@@ -47,8 +53,17 @@ run('smart+silent', g => {
 run('silent-smart', g => {
   const p = g.player, tr = g.trains;
   if (tr.covering) return p.pressure > 0.02 ? 'loud' : null;
-  const far = !g.crowd.list.some(n => Math.abs(n.x - Z().x) < 300 + (n.state === 'walk' && Math.sign(Z().x - n.x) === n.dir ? 80 : 0));
+  const far = !g.crowd.list.some(n => n.kind !== 'homeless' && dist(n) < 250);
   if (far && (p.pressure > 0.3 || (p.releasing && p.pressure > 0.05))) return 'silent';
   if (p.pressure > 0.9 && !danger(g)) return 'loud';
+  return null;
+}, 25);
+run('scapegoat', g => {
+  const p = g.player, tr = g.trains;
+  if (tr.covering) return p.pressure > 0.02 ? 'loud' : null;
+  // Nutzt aktiv den Sandler als Sündenbock bei hohem Druck oder wenn jemand nah ist
+  if (g.crowd.scapegoat() && p.pressure > 0.55) return 'loud';
+  const r = smartLoud(g); if (r) return r;
+  if (p.pressure > 0.82 && g.suspicion < 0.55) return 'silent';
   return null;
 }, 25);

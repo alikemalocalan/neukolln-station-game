@@ -1,69 +1,80 @@
-/* Bahnsteig S-Bahnhof Neukölln (Seitenansicht): Hintergrund, Vordergrund, durchfahrende Züge,
- * Hörweite-Kreis, LED-Zugzielanzeiger. Alles in der Pixel-Welt, Text in der UI-Ebene. */
+/* S-Bahnhof Neukölln (3/4-Draufsicht): Mittelbahnsteig mit zwei Gleisen, Holzdach,
+ * Gusseisen-Pfeilern, Rolltreppe, blauen DB-Anzeigern, Uhr, Props und Zügen. */
 (function () {
   'use strict';
   const G = window.G;
 
-  G.FLOOR_Y = 452;               // Fußlinie der Figuren
-  G.ZONE = { x: 480, r: 165 };   // Hörweite um die Spielerin
+  G.PLATFORM = { top: 174, bot: 426, walkTop: 204, walkBot: 408 };
+  G.ZONE = { x: 480, y: 318, r: 108 }; // 2D-Hörweite um die Spielerin
+  G.ESCALATOR = {
+    x: 480, y: 202, w: 112, h: 48,
+    leftExit: { x: 398, y: 214 },
+    rightExit: { x: 562, y: 214 },
+  };
+  G.BINS = [{ x: 296, y: 224 }, { x: 664, y: 396 }];
+  G.BENCHES = [{ x: 200, y: 224 }, { x: 760, y: 224 }];
 
   const hash = (i) => {
     const s = Math.sin(i * 127.1 + 311.7) * 43758.5453;
     return s - Math.floor(s);
   };
 
-  /* ---------- Reaktions-Gesichter (statt Emojis) ---------- */
+  /* ---------- Reaktions-Gesichter über Köpfen (klein & knackig) ---------- */
   G.drawFace = function (ctx, kind, x, y, r) {
     ctx.save();
-    ctx.fillStyle = '#1b1b1b';
-    G.circle(ctx, x, y, r + 3);
+    ctx.fillStyle = '#18141c';
+    G.circle(ctx, x, y, r + 2);
     ctx.fillStyle = kind === 'sick' ? '#8fd16a' : kind === 'angry' ? '#ff7a5c' : '#ffd23f';
     G.circle(ctx, x, y, r);
-    ctx.fillStyle = '#1b1b1b';
-    ctx.strokeStyle = '#1b1b1b';
-    ctx.lineWidth = 3;
+    ctx.fillStyle = '#18141c';
+    ctx.strokeStyle = '#18141c';
+    ctx.lineWidth = 2;
     ctx.lineCap = 'round';
     if (kind === 'sick') {
-      G.line(ctx, x - 9, y - 6, x - 3, y - 3);
-      G.line(ctx, x + 9, y - 6, x + 3, y - 3);
+      G.line(ctx, x - 6, y - 4, x - 2, y - 2);
+      G.line(ctx, x + 6, y - 4, x + 2, y - 2);
       ctx.beginPath();
-      ctx.moveTo(x - 9, y + 7);
-      ctx.lineTo(x - 4, y + 4);
-      ctx.lineTo(x, y + 8);
-      ctx.lineTo(x + 4, y + 4);
-      ctx.lineTo(x + 9, y + 7);
+      ctx.moveTo(x - 6, y + 4);
+      ctx.lineTo(x - 2, y + 2);
+      ctx.lineTo(x, y + 5);
+      ctx.lineTo(x + 2, y + 2);
+      ctx.lineTo(x + 6, y + 4);
       ctx.stroke();
     } else if (kind === 'laugh') {
       ctx.beginPath();
-      ctx.arc(x - 6, y - 2, 4, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.arc(x - 4, y - 1, 3, Math.PI * 1.1, Math.PI * 1.9);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(x + 6, y - 2, 4, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.arc(x + 4, y - 1, 3, Math.PI * 1.1, Math.PI * 1.9);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(x, y + 3, 8, 0, Math.PI);
+      ctx.arc(x, y + 2, 5, 0, Math.PI);
       ctx.closePath();
       ctx.fill();
     } else if (kind === 'angry') {
-      G.line(ctx, x - 10, y - 9, x - 3, y - 5);
-      G.line(ctx, x + 10, y - 9, x + 3, y - 5);
-      G.circle(ctx, x - 6, y - 1, 2.5);
-      G.circle(ctx, x + 6, y - 1, 2.5);
-      G.line(ctx, x - 6, y + 9, x + 6, y + 9);
+      G.line(ctx, x - 7, y - 6, x - 2, y - 3);
+      G.line(ctx, x + 7, y - 6, x + 2, y - 3);
+      G.circle(ctx, x - 4, y - 1, 2);
+      G.circle(ctx, x + 4, y - 1, 2);
+      G.line(ctx, x - 4, y + 6, x + 4, y + 6);
     } else {
       ctx.fillStyle = '#ffffff';
-      G.circle(ctx, x - 6, y - 4, 4.5);
-      G.circle(ctx, x + 6, y - 4, 4.5);
-      ctx.fillStyle = '#1b1b1b';
-      G.circle(ctx, x - 6, y - 4, 2);
-      G.circle(ctx, x + 6, y - 4, 2);
-      G.ellipse(ctx, x, y + 8, 4, 5);
+      G.circle(ctx, x - 4, y - 3, 3);
+      G.circle(ctx, x + 4, y - 3, 3);
+      ctx.fillStyle = '#18141c';
+      G.circle(ctx, x - 4, y - 3, 1.5);
+      G.circle(ctx, x + 4, y - 3, 1.5);
+      G.ellipse(ctx, x, y + 5, 3, 3.5);
     }
     ctx.restore();
   };
 
-  /* =================== Züge =================== */
-  const CAR_W = 360, TRAIN_TOP = 168, TRAIN_BOT = 296;
+  /* =================== Züge auf zwei Gleisen =================== */
+  const CAR_W = 360;
+  const TRACK_LINES = {
+    1: ['S41 RING >', 'S42 RING >'],
+    2: ['S47 SPINDLER.', 'S46 WUSTERH.', 'S45 SÜDKREUZ'],
+  };
 
   class Trains {
     constructor() {
@@ -73,6 +84,8 @@
     reset() {
       this.state = 'idle'; // idle | announce | passing
       this.timer = G.rand(6, 8);
+      this.track = 1; // 1 = oben (S41/S42), 2 = unten (S45/S46/S47)
+      this.lineLabel = 'S41 RING >';
       this.x = 0;
       this.dir = 1;
       this.cars = 4;
@@ -85,12 +98,12 @@
       return this.cars * CAR_W;
     }
 
-    /** Übertönt ein Zug gerade alles? (inkl. kurzem Nachhall → faire Reaktionszeit) */
+    /** Übertönt ein Zug gerade alles? (inkl. kurzem Nachhall) */
     get covering() {
       return this.state === 'passing' || this.echo > 0;
     }
 
-    /** Sekunden bis zur nächsten Durchfahrt (für die Anzeige) */
+    /** Sekunden bis zur nächsten Durchfahrt */
     get eta() {
       if (this.state === 'idle') return this.timer + 1.8;
       if (this.state === 'announce') return this.timer;
@@ -103,12 +116,16 @@
       if (this.state === 'idle' && this.timer <= 0) {
         this.state = 'announce';
         this.timer = 1.8;
+        this.track = Math.random() < 0.5 ? 1 : 2;
+        this.lineLabel = G.pick(TRACK_LINES[this.track]);
         if (!quiet) G.Audio.chime();
       } else if (this.state === 'announce' && this.timer <= 0) {
         this.state = 'passing';
         this.cars = level >= 7 ? 2 : level >= 4 ? 3 : 4;
         this.speed = 640 + Math.min(level, 10) * 30;
-        this.dir = Math.random() < 0.5 ? 1 : -1;
+        this.dir = this.track === 1
+          ? (this.lineLabel.startsWith('S41') ? 1 : -1)
+          : (Math.random() < 0.5 ? 1 : -1);
         this.x = this.dir > 0 ? -this.len : G.W;
         if (!quiet) G.Audio.train((this.len + G.W) / this.speed);
       } else if (this.state === 'passing') {
@@ -122,71 +139,97 @@
       }
     }
 
-    draw(ctx) {
-      if (this.state !== 'passing') return;
+    drawTrack(ctx, trackNum) {
+      if (this.state !== 'passing' || this.track !== trackNum) return;
+      const top = trackNum === 1 ? 58 : 440;
       for (let i = 0; i < this.cars; i++) {
         const lead = this.dir > 0 ? i === this.cars - 1 : i === 0;
         const tail = this.dir > 0 ? i === 0 : i === this.cars - 1;
-        this.drawCar(ctx, Math.round(this.x + i * CAR_W), lead, tail);
+        this.drawCar(ctx, Math.round(this.x + i * CAR_W), top, lead, tail);
       }
     }
 
-    drawCar(ctx, x, lead, tail) {
-      const w = CAR_W - 6, top = TRAIN_TOP, bot = TRAIN_BOT;
+    drawCar(ctx, x, top, lead, tail) {
+      const w = CAR_W - 6;
       if (x > G.W || x + w < 0) return;
-      // Dach
-      ctx.fillStyle = '#5b5f66';
-      G.roundRect(ctx, x + 4, top - 6, w - 8, 16, 6);
-      ctx.fill();
-      // Oberteil ocker, Unterteil rot
+
+      // Schatten auf dem Gleisbett
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fillRect(x + 2, top + 76, w - 4, 12);
+
+      // Dach (3/4-Draufsicht: leicht schräg sichtbar)
+      ctx.fillStyle = '#474c54';
+      ctx.fillRect(x + 4, top, w - 8, 22);
+      ctx.fillStyle = '#5e646e';
+      ctx.fillRect(x + 8, top + 2, w - 16, 14);
+      ctx.fillStyle = '#33373e';
+      for (let vx = 30; vx < w - 30; vx += 64) ctx.fillRect(x + vx, top + 6, 28, 6);
+
+      // Seitenwand oben (Ocker) & unten (Rot)
+      ctx.fillStyle = '#e5b83b';
+      ctx.fillRect(x, top + 20, w, 30);
       ctx.fillStyle = '#d9a521';
-      ctx.fillRect(x, top + 4, w, 54);
-      ctx.fillStyle = '#a8202a';
-      ctx.fillRect(x, top + 58, w, 58);
-      ctx.fillStyle = '#7d1720';
-      ctx.fillRect(x, top + 112, w, 6);
-      // Fenster
-      ctx.fillStyle = '#2b3440';
+      ctx.fillRect(x, top + 24, w, 26);
+      ctx.fillStyle = '#b82530';
+      ctx.fillRect(x, top + 50, w, 28);
+      ctx.fillStyle = '#871821';
+      ctx.fillRect(x, top + 74, w, 6);
+
+      // Fenster mit Passagier-Silhouetten
       for (let k = 0; k < 4; k++) {
-        const wx = x + 22 + k * 86;
-        ctx.fillRect(wx, top + 16, 54, 34);
-        ctx.fillStyle = 'rgba(255,255,255,0.25)';
-        ctx.fillRect(wx + 4, top + 18, 10, 30);
-        ctx.fillStyle = '#2b3440';
+        const wx = x + 22 + k * 84;
+        ctx.fillStyle = '#18141c';
+        ctx.fillRect(wx - 2, top + 24, 54, 24);
+        ctx.fillStyle = '#2d3a4a';
+        ctx.fillRect(wx, top + 26, 50, 20);
+        // Fahrgast-Silhouetten im Fenster
+        ctx.fillStyle = '#1c2430';
+        ctx.fillRect(wx + 10, top + 34, 10, 12);
+        ctx.fillRect(wx + 12, top + 28, 6, 6);
+        if (k % 2 === 0) {
+          ctx.fillRect(wx + 32, top + 35, 10, 11);
+          ctx.fillRect(wx + 34, top + 29, 6, 6);
+        }
+        // Glanzstreifen
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(wx + 2, top + 26, 6, 20);
       }
-      // Türen
-      for (const dx of [96, 264]) {
-        ctx.fillStyle = '#8f1b24';
-        ctx.fillRect(x + dx - 4, top + 12, 40, 106);
-        ctx.fillStyle = '#2b3440';
-        ctx.fillRect(x + dx, top + 18, 14, 40);
-        ctx.fillRect(x + dx + 18, top + 18, 14, 40);
+
+      // Doppeltüren
+      for (const dx of [104, 260]) {
+        ctx.fillStyle = '#18141c';
+        ctx.fillRect(x + dx - 2, top + 22, 38, 56);
+        ctx.fillStyle = '#991e27';
+        ctx.fillRect(x + dx, top + 24, 34, 52);
+        ctx.fillStyle = '#2d3a4a';
+        ctx.fillRect(x + dx + 2, top + 28, 12, 24);
+        ctx.fillRect(x + dx + 20, top + 28, 12, 24);
       }
-      // Fahrgestell + Räder
-      ctx.fillStyle = '#1b1b1b';
-      ctx.fillRect(x + 8, bot - 6, w - 16, 10);
-      ctx.fillStyle = '#3a3a3a';
-      for (const dx of [40, 76, w - 76, w - 40]) G.circle(ctx, x + dx, bot + 2, 10);
+
       // Front / Heck
       const noseX = this.dir > 0 ? x + w - 18 : x;
       if (lead || tail) {
+        ctx.fillStyle = '#18141c';
+        ctx.fillRect(noseX, top + 20, 18, 58);
         ctx.fillStyle = '#d9a521';
-        ctx.fillRect(noseX, top + 4, 18, 54);
-        ctx.fillStyle = '#2b3440';
-        ctx.fillRect(noseX + 2, top + 14, 14, 30);
+        ctx.fillRect(noseX + 2, top + 22, 14, 28);
+        ctx.fillStyle = '#2d3a4a';
+        ctx.fillRect(noseX + 4, top + 26, 10, 18);
+        ctx.fillStyle = '#a8202a';
+        ctx.fillRect(noseX + 2, top + 50, 14, 24);
         ctx.fillStyle = lead ? '#fff6b0' : '#ff3b3b';
-        ctx.fillRect(noseX + (this.dir > 0 ? 8 : 2), top + 90, 8, 8);
+        ctx.fillRect(noseX + (this.dir > 0 ? 8 : 2), top + 64, 6, 6);
       }
     }
   }
 
-  /* =================== Bahnhof =================== */
-
+  /* =================== Bahnhof Neukölln (3/4-Draufsicht) =================== */
   class Station {
     constructor() {
       this.trains = new Trains();
       this.bg = this.renderBg();
-      this.fg = this.renderFg();
+      this.canopy = this.renderCanopy();
+      this.props = this.buildProps();
     }
 
     reset() {
@@ -202,263 +245,396 @@
       return [c, x];
     }
 
-    /** Alles hinter dem Zug */
+    /** Gleisbett mit Schotter, Schwellen, Schienen und Stromschiene */
+    drawRails(x, yTop, h) {
+      x.fillStyle = '#5c554f';
+      x.fillRect(0, yTop, G.W, h);
+      // Schotter-Textur
+      for (let i = 0; i < 420; i++) {
+        const sx = Math.floor(hash(i + yTop) * G.W / 2) * 2;
+        const sy = yTop + Math.floor(hash(i * 3 + yTop) * (h / 2)) * 2;
+        x.fillStyle = i % 3 === 0 ? '#736b63' : i % 3 === 1 ? '#47413c' : '#665e57';
+        x.fillRect(sx, sy, 4, 2);
+      }
+      // Schwellen
+      const sy0 = yTop + 14;
+      for (let px = 4; px < G.W; px += 22) {
+        x.fillStyle = '#3d2e23';
+        x.fillRect(px, sy0, 10, h - 24);
+        x.fillStyle = '#544032';
+        x.fillRect(px + 2, sy0 + 2, 6, h - 28);
+      }
+      // Schienen
+      const r1 = yTop + Math.round(h * 0.28);
+      const r2 = yTop + Math.round(h * 0.72);
+      for (const ry of [r1, r2]) {
+        x.fillStyle = '#2c2d33';
+        x.fillRect(0, ry + 2, G.W, 2);
+        x.fillStyle = '#aeb6bf';
+        x.fillRect(0, ry, G.W, 2);
+      }
+      // Stromschiene (ocker/gelb)
+      x.fillStyle = '#b57b24';
+      x.fillRect(0, yTop + 6, G.W, 4);
+    }
+
+    /** Boden & Bahnsteigkanten & Hintergrund (hinter Zügen und Figuren) */
     renderBg() {
       const [c, x] = this.newCanvas();
-      const W = G.W, H = G.H;
+      const W = G.W;
 
-      // Himmel
-      let g = x.createLinearGradient(0, 0, 0, 262);
-      g.addColorStop(0, '#8ec5ee');
-      g.addColorStop(1, '#def0fa');
-      x.fillStyle = g;
-      x.fillRect(0, 0, W, 262);
-      x.fillStyle = 'rgba(255,255,255,0.9)';
-      [[150, 70, 46], [420, 52, 34], [690, 82, 52], [880, 48, 30]].forEach((cl) => {
-        G.ellipse(x, cl[0], cl[1], cl[2], 10);
-        G.ellipse(x, cl[0] + cl[2] * 0.5, cl[1] - 6, cl[2] * 0.6, 9);
-      });
-
-      // ferne Skyline + Fernsehturm
-      x.fillStyle = '#b2c3d3';
-      for (let i = 0; i < 24; i++) {
-        const h = 30 + hash(i) * 50;
-        x.fillRect(i * 42, 262 - 90 - h, 40, h + 90);
-      }
-      const tx = 770;
-      x.fillStyle = '#9aa6b2';
-      x.fillRect(tx - 5, 70, 10, 120);
-      x.fillStyle = '#b9c2cc';
-      G.circle(x, tx, 92, 15);
-      x.fillStyle = '#d64545';
-      x.fillRect(tx - 2, 30, 4, 48);
-      x.fillStyle = '#ffffff';
-      x.fillRect(tx - 2, 40, 4, 6);
-      x.fillRect(tx - 2, 54, 4, 6);
-
-      // Neuköllner Altbauten
-      const FACADES = ['#e8c9a0', '#d98e6b', '#f0e0b0', '#b5c7a3', '#e3a6a1', '#c9b7d9', '#efe6da'];
-      let bx = -20;
+      // 1) Hintergrund-Streifen (y = 0..64): Himmel, Altbauten, Bäume, Graffiti-Mauer
+      x.fillStyle = '#92c5eb';
+      x.fillRect(0, 0, W, 32);
+      const FACADES = ['#e0be96', '#d48a6a', '#ebd9a7', '#b5c7a3', '#d99e9a', '#c4b3d4'];
+      let bx = -10;
       for (let i = 0; bx < W; i++) {
-        const bw = 110 + Math.floor(hash(i + 40) * 40);
-        const h = 100 + hash(i + 7) * 60;
-        const top = 262 - h;
-        const col = FACADES[Math.floor(hash(i + 3) * FACADES.length)];
+        const bw = 96 + Math.floor(hash(i + 40) * 44);
+        const col = FACADES[i % FACADES.length];
         x.fillStyle = col;
-        x.fillRect(bx, top, bw - 4, h);
-        x.fillStyle = G.mixColor(col, '#000000', 0.25);
-        x.fillRect(bx - 3, top - 8, bw + 2, 10);
-        x.fillStyle = 'rgba(60,80,110,0.75)';
-        for (let r = 0; r < 4; r++) {
-          for (let k = 0; k * 27 + 30 < bw; k++) x.fillRect(bx + 12 + k * 27, top + 14 + r * 28, 13, 18);
-        }
+        x.fillRect(bx, 4, bw - 4, 34);
+        x.fillStyle = G.mixColor(col, '#18141c', 0.35);
+        x.fillRect(bx - 2, 0, bw, 6);
+        x.fillStyle = '#485b73';
+        for (let k = 0; k * 24 + 22 < bw; k++) x.fillRect(bx + 10 + k * 24, 12, 10, 12);
         bx += bw;
       }
+      // Fernsehturm-Spitze
+      x.fillStyle = '#9aa6b2';
+      x.fillRect(808, 0, 6, 30);
+      x.fillStyle = '#c8d1da';
+      G.circle(x, 811, 14, 7);
 
-      // Graffiti-Mauer
-      x.fillStyle = '#8f9396';
-      x.fillRect(0, 212, W, 50);
-      x.fillStyle = '#7d8184';
-      for (let i = 0; i < W; i += 96) x.fillRect(i, 212, 3, 50);
-      x.fillStyle = '#6f7376';
-      x.fillRect(0, 208, W, 6);
-      const TAGS = ['NK44', 'KIEZ', 'BLN', 'SPÄTI', 'WOW', '12045', 'LOVE', 'S41'];
-      const GC = ['#ff4fa3', '#2ec4b6', '#ffbf00', '#7b2ff7', '#ff5d3a', '#3a86ff'];
+      // Graffiti-Mauer entlang der Böschung
+      x.fillStyle = '#7f8387';
+      x.fillRect(0, 26, W, 38);
+      x.fillStyle = '#676b6f';
+      x.fillRect(0, 24, W, 4);
+      const TAGS = ['NK44', 'KIEZ', 'SPÄTI', '12045', 'S41', 'BLN'];
+      const GC = ['#ff4fa3', '#2ec4b6', '#ffbf00', '#9b5de5', '#ff6b4a', '#3a86ff'];
       for (let i = 0; i < 6; i++) {
-        const gx = 40 + i * 160 + hash(i + 9) * 30;
+        const gx = 88 + i * 158;
         x.fillStyle = GC[i % GC.length];
-        G.ellipse(x, gx + 50, 238, 58, 14, -0.05);
-        const word = TAGS[Math.floor(hash(i + 21) * TAGS.length)];
-        // Skala 3 = genau 1 Welt-Pixel pro Schriftpixel
-        G.Pix.text(x, word, gx + 50, 238, {
-          scale: 3, color: GC[(i + 2) % GC.length], outline: '#1b1b1b', align: 'center', baseline: 'middle',
+        G.ellipse(x, gx, 46, 40, 10, -0.04);
+        G.Pix.text(x, TAGS[i], gx, 46, {
+          scale: 2, color: '#ffffff', outline: '#18141c', align: 'center', baseline: 'middle',
         });
       }
-
-      // Gleisbett (fernes Gleis, auf dem die Züge durchfahren)
-      x.fillStyle = '#7a7067';
-      x.fillRect(0, 262, W, 40);
-      x.fillStyle = '#4e3b2c';
-      for (let i = 0; i < W; i += 24) x.fillRect(i, 286, 12, 10);
-      x.fillStyle = '#b8bcc0';
-      x.fillRect(0, 284, W, 3);
-      x.fillRect(0, 296, W, 3);
-
-      // Bahnsteigkante + Sicherheitslinie
-      x.fillStyle = '#d8d8d2';
-      x.fillRect(0, 300, W, 14);
-      x.fillStyle = '#6f6f6a';
-      x.fillRect(0, 314, W, 4);
-      x.fillStyle = '#ffffff';
-      x.fillRect(0, 322, W, 5);
-      x.fillStyle = '#c9c9c3';
-      x.fillRect(0, 331, W, 12);
-      x.fillStyle = '#b5b5ae';
-      for (let i = 0; i < W; i += 9) x.fillRect(i, 331, 4, 12);
-
-      // Bahnsteigboden
-      g = x.createLinearGradient(0, 343, 0, H);
-      g.addColorStop(0, '#a9a9a3');
-      g.addColorStop(1, '#bdbdb6');
-      x.fillStyle = g;
-      x.fillRect(0, 343, W, H - 343);
-      x.strokeStyle = 'rgba(0,0,0,0.12)';
-      x.lineWidth = 3;
-      [372, 410, 460, 520].forEach((y) => G.line(x, 0, y, W, y));
-      for (let k = -12; k <= 12; k++) G.line(x, 480 + k * 70, 343, 480 + k * 150, H);
-
-      // Dach + Bahnhofsschild
-      x.fillStyle = '#2f5b45';
-      x.fillRect(0, 0, W, 26);
-      x.fillStyle = '#244a37';
-      x.fillRect(0, 26, W, 6);
-      x.fillStyle = '#3d7058';
-      for (let i = 12; i < W; i += 36) x.fillRect(i, 9, 6, 6);
-      x.fillStyle = '#3a3a3a';
-      x.fillRect(372, 32, 4, 18);
-      x.fillRect(584, 32, 4, 18);
-      x.fillStyle = '#1b1b1b';
-      x.fillRect(309, 47, 342, 66);
-      x.fillStyle = '#f4f4f0';
-      x.fillRect(315, 53, 330, 54);
-      G.Pix.text(x, 'NEUKÖLLN', 480, 80, { scale: 6, color: '#1b2a4a', align: 'center', baseline: 'middle' });
-      // LED-Anzeiger (Gehäuse), hängt am Schild
-      x.fillStyle = '#3a3a3a';
-      x.fillRect(396, 113, 4, 9);
-      x.fillRect(560, 113, 4, 9);
-      x.fillStyle = '#4a4f55';
-      x.fillRect(318, 120, 324, 39);
-      x.fillStyle = '#111111';
-      x.fillRect(324, 126, 312, 27);
-
-      // Bänke
-      for (const bx0 of [150, 690]) {
-        x.fillStyle = '#3a3f45';
-        x.fillRect(bx0 + 10, 418, 8, 34);
-        x.fillRect(bx0 + 102, 418, 8, 34);
-        x.fillStyle = '#c0392b';
-        x.fillRect(bx0, 404, 120, 12);
-        x.fillRect(bx0, 380, 120, 10);
-        x.fillStyle = '#922b21';
-        x.fillRect(bx0, 414, 120, 4);
+      // Pixel-Laubbäume zwischen den Graffiti-Tags (4-stufige Grüntöne)
+      const drawBush = (bx, by, w) => {
+        const cols = ['#18141c', '#2a5932', '#3f8541', '#65b352', '#8fd669'];
+        x.fillStyle = cols[0];
+        x.fillRect(bx - w / 2 - 2, by - 14, w + 4, 24);
+        x.fillRect(bx - w / 2 + 4, by - 20, w - 8, 8);
+        x.fillStyle = cols[1];
+        x.fillRect(bx - w / 2, by - 12, w, 20);
+        x.fillRect(bx - w / 2 + 6, by - 18, w - 12, 8);
+        x.fillStyle = cols[2];
+        x.fillRect(bx - w / 2 + 2, by - 12, w - 6, 14);
+        x.fillRect(bx - w / 2 + 8, by - 16, w - 16, 6);
+        x.fillStyle = cols[3];
+        x.fillRect(bx - w / 2 + 4, by - 14, w - 14, 8);
+        x.fillStyle = cols[4];
+        x.fillRect(bx - w / 2 + 8, by - 14, Math.max(6, w - 24), 4);
+      };
+      for (const tx of [22, 166, 326, 482, 642, 798, 938]) {
+        drawBush(tx, 20 + Math.floor(hash(tx) * 6), 44 + Math.floor(hash(tx + 3) * 14));
       }
-      // Mülleimer
-      x.fillStyle = '#e67e22';
-      x.fillRect(318, 404, 34, 48);
-      x.fillStyle = '#ca6a14';
-      x.fillRect(318, 404, 34, 6);
-      x.fillStyle = '#1b1b1b';
-      x.fillRect(326, 414, 18, 4);
+
+      // 2) Gleis 1 (oben: S41/S42 Ring)
+      this.drawRails(x, 64, 86);
+
+      // 3) Mittelbahnsteig (y = 150..426)
+      // Obere Kante + weiße & gelbe taktile Leitstreifen
+      x.fillStyle = '#18141c';
+      x.fillRect(0, 148, W, 4);
+      x.fillStyle = '#d4d3cc';
+      x.fillRect(0, 152, W, 12);
+      x.fillStyle = '#f2f2ec';
+      x.fillRect(0, 164, W, 4);
+      x.fillStyle = '#ffd23f';
+      x.fillRect(0, 168, W, 6);
+      x.fillStyle = '#d9a825';
+      for (let px = 0; px < W; px += 8) x.fillRect(px, 168, 4, 6);
+
+      // Dunkle Steinplatten mit hellen Mosaikstreifen
+      x.fillStyle = '#6f737a';
+      x.fillRect(0, 174, W, 240);
+      for (let ty = 174; ty < 414; ty += 24) {
+        for (let tx = 0; tx < W; tx += 32) {
+          const v = hash(tx * 7 + ty * 13);
+          const mosaic = ((tx / 32) | 0) % 6 === 0 || ((ty - 174) / 24 | 0) === 4;
+          x.fillStyle = mosaic
+            ? (v > 0.5 ? '#979ca3' : '#8a8f96')
+            : (v > 0.65 ? '#7a7e85' : v < 0.25 ? '#656970' : '#70747b');
+          x.fillRect(tx, ty, 30, 22);
+          x.fillStyle = '#575b61';
+          x.fillRect(tx, ty + 22, 32, 2);
+          x.fillRect(tx + 30, ty, 2, 24);
+        }
+      }
+
+      // Sonnenflecken an den Bahnsteig-Enden + Dachschattenband in der Mitte
+      x.fillStyle = 'rgba(255, 245, 200, 0.14)';
+      x.fillRect(0, 174, 118, 240);
+      x.fillRect(W - 118, 174, 118, 240);
+      x.fillStyle = 'rgba(20, 18, 30, 0.18)';
+      x.fillRect(96, 174, W - 192, 46);
+
+      // Untere Bahnsteigkante + Leitstreifen + Südwand
+      x.fillStyle = '#ffd23f';
+      x.fillRect(0, 412, W, 6);
+      x.fillStyle = '#d9a825';
+      for (let px = 0; px < W; px += 8) x.fillRect(px, 412, 4, 6);
+      x.fillStyle = '#f2f2ec';
+      x.fillRect(0, 418, W, 4);
+      x.fillStyle = '#d4d3cc';
+      x.fillRect(0, 422, W, 10);
+      x.fillStyle = '#4e5259';
+      x.fillRect(0, 432, W, 10);
+      x.fillStyle = '#18141c';
+      x.fillRect(0, 440, W, 4);
+
+      // 4) Gleis 2 (unten: S45/S46/S47)
+      this.drawRails(x, 444, 96);
 
       return c;
     }
 
-    /** Alles vor dem Zug (Pfeiler, Uhr, Entwerter) */
-    renderFg() {
+    /** Warmes Holzdach (Cutaway-Streifen oben) + Bahnhofsschild + DB-Anzeiger + Uhrgehäuse */
+    renderCanopy() {
       const [c, x] = this.newCanvas();
-      for (const px of [70, 868]) {
-        x.fillStyle = '#2f5b45';
-        x.fillRect(px, 30, 22, 422);
-        x.fillStyle = '#3d7058';
-        x.fillRect(px + 3, 30, 5, 422);
-        x.fillStyle = '#244a37';
-        x.fillRect(px - 6, 440, 34, 12);
+      const left = 84, w = G.W - 168, top = 112, h = 42;
+
+      // Dachschatten auf Gleis 1 / Kante
+      x.fillStyle = 'rgba(0,0,0,0.28)';
+      x.fillRect(left + 4, top + h, w - 8, 8);
+
+      // Warmes Holzdach (Bretter & dunkle Balken — kein grünes Dach mehr!)
+      x.fillStyle = '#18141c';
+      x.fillRect(left - 2, top - 2, w + 4, h + 4);
+      x.fillStyle = '#8b5734';
+      x.fillRect(left, top, w, h);
+      for (let py = top + 4; py < top + h; py += 6) {
+        x.fillStyle = py % 12 === 0 ? '#9e663f' : '#734427';
+        x.fillRect(left, py, w, 4);
       }
-      // Entwerter am rechten Pfeiler
-      x.fillStyle = '#c0392b';
-      x.fillRect(862, 300, 34, 46);
-      x.fillStyle = '#1b1b1b';
-      x.fillRect(870, 312, 18, 6);
-      x.fillStyle = '#f2c14e';
-      x.fillRect(870, 326, 18, 8);
-      // Uhr am linken Pfeiler
-      x.fillStyle = '#1b1b1b';
-      G.circle(x, 81, 140, 30);
-      x.fillStyle = '#ffffff';
-      G.circle(x, 81, 140, 25);
+      // Quer-Sparren + dunkelgraue Metall-Blende vorne
+      for (let rx = left + 20; rx < left + w; rx += 56) {
+        x.fillStyle = '#4f2c17';
+        x.fillRect(rx, top, 8, h);
+      }
+      x.fillStyle = '#2d313a';
+      x.fillRect(left, top + h - 8, w, 8);
+      x.fillStyle = '#4a505e';
+      x.fillRect(left, top + h - 8, w, 2);
+
+      // Bahnhofsschild "NEUKÖLLN" in der Mitte des Dachs
+      x.fillStyle = '#18141c';
+      x.fillRect(408, top + 6, 144, 28);
+      x.fillStyle = '#f4f4f0';
+      x.fillRect(410, top + 8, 140, 24);
+      x.fillStyle = '#1b2a4a';
+      x.fillRect(412, top + 10, 136, 20);
+      G.Pix.text(x, 'NEUKÖLLN', 480, top + 20, { scale: 2, color: '#ffffff', align: 'center', baseline: 'middle' });
+
+      // Zwei blaue DB-Zugzielanzeiger (links S41/S42, rechts S45/S46/S47)
+      for (const ax of [152, 604]) {
+        x.fillStyle = '#18141c';
+        x.fillRect(ax - 2, top + 6, 208, 30);
+        x.fillStyle = '#1d4ed8';
+        x.fillRect(ax, top + 8, 204, 26);
+        x.fillStyle = '#102a6b';
+        x.fillRect(ax + 4, top + 12, 196, 18);
+      }
+
+      // Runde Bahnhofsuhr am Dach
+      const cx = 382, cy = top + 22;
+      x.fillStyle = '#18141c';
+      G.circle(x, cx, cy, 16);
+      x.fillStyle = '#3a414c';
+      G.circle(x, cx, cy, 14);
+      x.fillStyle = '#f4f4f0';
+      G.circle(x, cx, cy, 11);
+
       return c;
+    }
+
+    /** Stationsobjekte für Y-Sortierung */
+    buildProps() {
+      const list = [];
+      const add = (kind, x, y) => list.push({ kind, x, y, spr: G.Sprites.getProp(kind) });
+      // Gusseiserne Säulen unter dem Dach
+      for (const cx of [124, 342, 618, 836]) add('column', cx, 204);
+      // Bänke & Mülleimer
+      for (const b of G.BENCHES) add('bench', b.x, b.y);
+      for (const bin of G.BINS) add('bin', bin.x, bin.y);
+      // Info-Ruf, Liniennetz-Säule, Warnschilder, Poller (oberhalb der Touch-Felder)
+      add('inforuf', 704, 224);
+      add('mapcol', 86, 336);
+      add('warnsign', 354, 338);
+      add('warnsign', 602, 224);
+      add('bollard', 416, 232);
+      add('bollard', 544, 232);
+      return list;
+    }
+
+    /** Rolltreppe + Treppe in der Mitte des Bahnsteigs (mit animierten Stufen) */
+    drawEscalator(ctx, t) {
+      const E = G.ESCALATOR;
+      const x = E.x - E.w / 2, y = E.y - E.h / 2;
+      // Bodenrahmen + Schatten
+      ctx.fillStyle = '#18141c';
+      ctx.fillRect(x - 2, y - 2, E.w + 4, E.h + 4);
+      ctx.fillStyle = '#373d47';
+      ctx.fillRect(x, y, E.w, E.h);
+
+      // Linke Hälfte: feste Treppe (Stufen)
+      ctx.fillStyle = '#5c6470';
+      ctx.fillRect(x + 4, y + 6, 48, E.h - 12);
+      for (let sx = 8; sx < 48; sx += 8) {
+        ctx.fillStyle = '#7e8796';
+        ctx.fillRect(x + sx, y + 8, 4, E.h - 16);
+        ctx.fillStyle = '#2d323b';
+        ctx.fillRect(x + sx + 4, y + 8, 4, E.h - 16);
+      }
+
+      // Rechte Hälfte: Rolltreppe mit laufenden Stufen
+      const ex = x + 58;
+      ctx.fillStyle = '#232830';
+      ctx.fillRect(ex, y + 6, 50, E.h - 12);
+      const off = Math.floor(t * 24) % 8;
+      for (let sx = 0; sx < 46; sx += 8) {
+        const px = ex + ((sx + off) % 46);
+        ctx.fillStyle = '#8b95a5';
+        ctx.fillRect(px, y + 8, 4, E.h - 16);
+      }
+
+      // Metall- und Glasgeländer oben & unten
+      ctx.fillStyle = 'rgba(130, 200, 240, 0.45)';
+      ctx.fillRect(x + 2, y + 2, E.w - 4, 4);
+      ctx.fillRect(x + 2, y + E.h - 6, E.w - 4, 4);
+      ctx.fillStyle = '#c4cdd9';
+      ctx.fillRect(x, y, E.w, 2);
+      ctx.fillRect(x, y + E.h - 2, E.w, 2);
+      // Pfeil-Markierung auf dem Boden vor den Ausgängen
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillRect(x - 10, E.y + 4, 6, 4);
+      ctx.fillRect(x + E.w + 4, E.y + 4, 6, 4);
+    }
+
+    /** Flimmerndes Licht an der Bahnsteigkante bei Zugdurchfahrt */
+    drawTrainFlicker(ctx, t) {
+      const tr = this.trains;
+      if (tr.state !== 'passing') return;
+      const flicker = Math.sin(t * 52 + tr.x * 0.08) > 0;
+      if (!flicker) return;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 242, 180, 0.14)';
+      if (tr.track === 1) ctx.fillRect(0, 166, G.W, 24);
+      else ctx.fillRect(0, 402, G.W, 24);
+      ctx.restore();
     }
 
     drawClockHands(ctx, t) {
-      const cx = 81, cy = 140;
+      const cx = 382, cy = 134;
       const minutes = 17 * 60 + 42 + t / 6;
       const hA = (((minutes / 60) % 12) / 12) * Math.PI * 2 - Math.PI / 2;
       const mA = ((minutes % 60) / 60) * Math.PI * 2 - Math.PI / 2;
       const sA = ((Math.floor(t) % 60) / 60) * Math.PI * 2 - Math.PI / 2;
       ctx.save();
-      ctx.strokeStyle = '#1b1b1b';
+      ctx.strokeStyle = '#18141c';
       ctx.lineCap = 'square';
-      ctx.lineWidth = 5;
-      G.line(ctx, cx, cy, cx + Math.cos(hA) * 12, cy + Math.sin(hA) * 12);
-      ctx.lineWidth = 3;
-      G.line(ctx, cx, cy, cx + Math.cos(mA) * 19, cy + Math.sin(mA) * 19);
-      ctx.strokeStyle = '#d63031';
       ctx.lineWidth = 2;
-      G.line(ctx, cx, cy, cx + Math.cos(sA) * 21, cy + Math.sin(sA) * 21);
+      G.line(ctx, cx, cy, cx + Math.cos(hA) * 5, cy + Math.sin(hA) * 5);
+      G.line(ctx, cx, cy, cx + Math.cos(mA) * 8, cy + Math.sin(mA) * 8);
+      ctx.strokeStyle = '#d63031';
+      G.line(ctx, cx, cy, cx + Math.cos(sA) * 9, cy + Math.sin(sA) * 9);
       ctx.restore();
     }
 
-    /** Hörweite auf dem Boden: grün = frei, rot = jemand nah, blau = Zug übertönt */
+    /** 2D-Hörweite-Kreis auf dem Bahnsteigboden */
     drawZone(ctx, state, t) {
-      const { x, r } = G.ZONE, y = G.FLOOR_Y;
+      const { x, y, r } = G.ZONE;
       const blink = Math.floor(t * 8) % 2;
       const col = state === 'train' ? '#5fb4ff'
         : state === 'ending' ? (blink ? '#5fb4ff' : '#ffd23f')
           : state === 'sniff' ? (blink ? '#ff8a3d' : '#ff4d4d')
             : state === 'near' ? '#ff4d4d' : '#6cc04a';
       ctx.save();
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = 0.2;
       ctx.fillStyle = col;
-      G.ellipse(ctx, x, y, r, 26);
-      ctx.globalAlpha = state === 'near' ? 0.6 + 0.4 * blink : 0.75;
+      G.circle(ctx, x, y, r);
+      ctx.globalAlpha = state === 'near' ? 0.65 + 0.35 * blink : 0.78;
       ctx.fillStyle = col;
-      const n = 28;
-      for (let i = 0; i < n; i += 1) {
+      const n = 36;
+      for (let i = 0; i < n; i++) {
         if (i % 2) continue;
         const a = (i / n) * Math.PI * 2 + t * 0.4;
-        ctx.fillRect(Math.round(x + Math.cos(a) * r - 4), Math.round(y + Math.sin(a) * 26 - 2), 9, 4);
+        ctx.fillRect(Math.round(x + Math.cos(a) * r - 3), Math.round(y + Math.sin(a) * r - 3), 6, 6);
       }
       ctx.restore();
     }
 
-    /** Duftwolke am Boden: so weit riecht man's grad (Schleicha weit, lauter Schas kurz) */
+    /** 2D-Duftwolke auf dem Boden */
     drawSmell(ctx, R, smell, t) {
-      const x = G.ZONE.x, y = G.FLOOR_Y, ry = 30;
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.25, smell * 0.35);
-      ctx.fillStyle = '#8fbf3a';
-      G.ellipse(ctx, x, y, R, ry);
-      ctx.globalAlpha = Math.min(0.7, 0.25 + smell);
-      ctx.fillStyle = '#7fae2e';
-      const n = Math.max(16, Math.round(R / 9));
-      for (let i = 0; i < n; i += 1) {
-        if (i % 3) continue;
-        const a = (i / n) * Math.PI * 2 - t * 0.3;
-        ctx.fillRect(Math.round(x + Math.cos(a) * R - 3), Math.round(y + Math.sin(a) * ry - 3), 6, 6);
-      }
-      ctx.restore();
-    }
-
-    /** Zugzielanzeiger-Text (UI-Ebene) */
-    drawDisplayText(ctx, t) {
-      const tr = this.trains;
-      const x = 324, y = 126, w = 312, h = 27;
-      let msg, color = '#ffae2b';
-      if (tr.state === 'announce') {
-        msg = Math.floor(t * 4) % 2 ? 'VORSICHT! ZUGDURCHFAHRT!' : '';
-        color = '#ff5c3a';
-      } else if (tr.state === 'passing') {
-        msg = '>>> ZUGDURCHFAHRT >>>';
-      } else {
-        const s = Math.max(0, Math.ceil(tr.eta));
-        msg = 'DURCHFAHRT IN ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-      }
+      const { x, y } = G.ZONE;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(x, y, w, h);
+      ctx.rect(0, G.PLATFORM.top - 10, G.W, G.PLATFORM.bot - G.PLATFORM.top + 20);
       ctx.clip();
-      if (msg) G.Pix.text(ctx, msg, x + w / 2, y + h / 2, { scale: 2, color, align: 'center', baseline: 'middle' });
+      ctx.globalAlpha = Math.min(0.24, smell * 0.34);
+      ctx.fillStyle = '#8fbf3a';
+      G.circle(ctx, x, y, R);
+      ctx.globalAlpha = Math.min(0.7, 0.25 + smell);
+      ctx.fillStyle = '#7fae2e';
+      const n = Math.max(20, Math.round(R / 7));
+      for (let i = 0; i < n; i++) {
+        if (i % 3) continue;
+        const a = (i / n) * Math.PI * 2 - t * 0.3;
+        ctx.fillRect(Math.round(x + Math.cos(a) * R - 2), Math.round(y + Math.sin(a) * R - 2), 4, 4);
+      }
       ctx.restore();
+    }
+
+    /** Blaue DB-Zugzielanzeiger (UI-Ebene für scharfe Pixelschrift) */
+    drawDisplayText(ctx, t) {
+      const tr = this.trains;
+      const s = Math.max(0, Math.ceil(tr.eta));
+      const etaStr = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+      const drawBox = (bx, msg, col) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bx, 124, 196, 18);
+        ctx.clip();
+        if (msg) G.Pix.text(ctx, msg, bx + 98, 133, { scale: 2, color: col, align: 'center', baseline: 'middle' });
+        ctx.restore();
+      };
+
+      const blink = Math.floor(t * 4) % 2;
+      if (tr.state === 'announce') {
+        const msg = blink ? tr.lineLabel : 'ZUGDURCHFAHRT!';
+        if (tr.track === 1) {
+          drawBox(156, msg, '#ff6b4a');
+          drawBox(608, 'HERMANNSTR.', '#ffffff');
+        } else {
+          drawBox(156, 'S41 RING >', '#ffffff');
+          drawBox(608, msg, '#ff6b4a');
+        }
+      } else if (tr.state === 'passing') {
+        const msg = '>> DURCHFAHRT >>';
+        if (tr.track === 1) {
+          drawBox(156, msg, '#ffd23f');
+          drawBox(608, 'S47 SPINDLER.', '#ffffff');
+        } else {
+          drawBox(156, 'S41 RING >', '#ffffff');
+          drawBox(608, msg, '#ffd23f');
+        }
+      } else {
+        drawBox(156, 'S41 RING ' + etaStr, '#ffffff');
+        drawBox(608, 'S47 SPINDLER.', '#ffffff');
+      }
     }
   }
 

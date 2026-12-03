@@ -8,6 +8,8 @@ Neukölln peronunda bekleyen kadın gazını çıkarmak zorunda:
 - **LEISE (sessiz, „Schleicha"):** yavaş boşaltır, sessiz ama kokusu **uzak** menzile yayılır (yeşil bulut).
   Tren yokken alternatif. Bulutun içindekiler kokladıkça şüphe dolar.
 - **Tren geçerken** ikisi de serbest, koku neredeyse hiç oluşmaz, puan ×2.
+- **Sandler (Sündenbock):** Yakında şişe toplayan evsiz amca varsa sesli ya da sessiz bir kaçamak bir defalığına ona yıkılır (**SÜNDENBOCK +500**).
+- 3/4 üstten görünüm S-Bahnhof Neukölln peronu: çift hat (S41/S42 ve S45/S46/S47), orta yürüyen merdiven, çizgi roman tarzı konuşma balonları ve Neukölln sakinleri.
 - Hafif koku alanlar Avusturyalı nine ve annelerin çocuğa dediklerini söyler („Pfui Gacki!",
   „Wos ka Miet' zoit, muass ausse!"). Koku artınca uyarırlar, şüphe %100 olunca oyun biter.
 

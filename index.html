@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="SCHAS-ALARM am S-Bahnhof Neukölln: An Schas lossn nur, wenn kana in da Nähe is – oder wenn a Zug durchrauscht. Pixel-Reaktionsspü im Browser.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#1b1d2a">
+  <title>SCHAS-ALARM – S-Bahnhof Neukölln</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' fill='%231b1d2a'/><rect x='1' y='2' width='6' height='4' fill='%236cc04a'/><rect x='2' y='1' width='3' height='1' fill='%236cc04a'/><rect x='5' y='3' width='1' height='1' fill='%23fff'/></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <p id="rotate">HANDY QUER HALTN – IS LEIWANDA!</p>
+  <div id="app">
+    <div id="wrap" data-state="menu">
+      <canvas id="game" aria-label="SCHAS-ALARM Spielfeld"></canvas>
+
+      <div class="topbar">
+        <button id="btn-pause" class="icon" title="Pause (P)">PAUSE</button>
+        <button id="btn-mute" class="icon" title="Ton an/aus (M)">TON: AN</button>
+        <button id="btn-full" class="icon" title="Vollbild" hidden>VOLLBILD</button>
+      </div>
+
+      <div id="menu" class="overlay show">
+        <div class="card">
+          <h1 id="title">SCHAS-ALARM</h1>
+          <p class="tag">S-BAHNHOF NEUKÖLLN · BAHNSTEIG</p>
+          <p class="sub">Sie woart auf die S-Bahn und muass ur dringend an Schas lossn. Owa bloß ned, wenn wer danebn steht – sonst is des ur peinlich!</p>
+          <ul class="howto">
+            <li><b>LAUT:</b> <kbd>LEERTASTE</kbd> / rechte Seite <b>haltn</b> → a richtiger Schas: geht schnö, riacht nur kurz. Owa steht wer im <b class="red">Kreis</b> → <b>dawischt!</b></li>
+            <li><b>LEISE:</b> <kbd>L</kbd> / <kbd>SHIFT</kbd> / linke Seite <b>haltn</b> → a Schleicha: stumm, geht langsam, owa da <b>Gstank zieht weit</b>. Wer in da grünen Wolkn steht, riacht's – ned z'vü!</li>
+            <li>Foahrt a <b>Zug</b> durch, geht <b>ois</b>: laut und leise, kaum a Gstank, <b>Punkte ×2</b></li>
+            <li>Bauchdruck <b>100 %</b> = sie <b>platzt</b>. Da Gstank bleibt a Zeitl hänga.</li>
+            <li>Lang durchziehn = <b>Combo</b>. De Anzeige sogt, wann da nächste Zug kummt.</li>
+          </ul>
+          <button id="btn-start" class="big">GEMMA!</button>
+          <p class="best">Rekord: <b id="menu-best">0</b></p>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay">
+        <div class="card">
+          <h2 id="pause-title">PAUSE</h2>
+          <button id="btn-resume" class="big">WEITA</button>
+          <button id="btn-menu" class="small">Hauptmenü</button>
+        </div>
+      </div>
+
+      <div id="over" class="overlay">
+        <div class="card">
+          <h2 id="over-title">DAWISCHT!</h2>
+          <p id="over-reason" class="sub"></p>
+          <p class="tag">ZÜG ABGWOART: <b id="over-trains">0</b></p>
+          <div class="stats">
+            <div><span>Punkte</span><b id="over-score">0</b></div>
+            <div><span>Rekord</span><b id="over-best">0</b></div>
+            <div><span>Zeit</span><b id="over-time">0</b></div>
+            <div><span>Level</span><b id="over-level">1</b></div>
+          </div>
+          <p id="over-new" class="new">★ NEUER REKORD – LEIWAND! ★</p>
+          <button id="btn-restart" class="big">NO AMOI!</button>
+          <button id="btn-menu2" class="small">Hauptmenü</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/pixelfont.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/crowd.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

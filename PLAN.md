@@ -1,0 +1,369 @@
+# SCHAS-ALARM — Design & Technical Reference
+
+> Written for AI assistants and developers who pick up this project in a new session or on
+> another device. Read this file first. It explains what the game is, how the code works,
+> every rule and tuning value, and how to test changes. Keep it in sync with the code.
+> "Schas" is Austrian slang for a fart.
+
+---
+
+## 0. TL;DR for a new session
+
+- **What:** A browser pixel-art reflex game. A woman of about 35, in a mini skirt, waits on the
+  platform of **S-Bahnhof Berlin-Neukölln**. Her belly pressure keeps rising. She must let gas
+  out without getting caught by the passengers around her. Passing trains cover the noise and
+  the smell.
+- **Stack:** Plain HTML5 Canvas 2D and vanilla JS. Classic `<script>` tags with no modules, no
+  build step and no dependencies. It runs by double-clicking `index.html` (`file://`).
+- **Language rules:**
+  - In-game text is German in an **Austrian/Viennese street dialect** (Oida, Heast, Gemma,
+    Dawischt, Pfui Teife…).
+  - Code comments are in **German**.
+  - The user writes in **Turkish**. Reply to the user in Turkish.
+- **Not wanted:** No teacher and no inspector. These were explicitly removed. `js/teacher.js` and
+  `js/inspector.js` are dead leftovers that nothing references. Deleting them with `rm` was
+  denied by the permission system before, so give the user the command instead of running it.
+- **Testing:**
+  - `node tools/sim.js` runs the balance simulation with bots.
+  - `tools/shot.html` plus headless Chrome renders screenshots (see §9).
+  - After every change, run `node --check` on each JS file.
+- **History of requirements** (all of them still apply):
+  1. Game based on an Instagram "don't fart" flash-game reel.
+  2. Setting: Berlin Neukölln S-Bahn.
+  3. Pixel art.
+  4. German.
+  5. The protagonist is the woman, and nobody may be next to her when she farts loudly.
+     A passing train makes it OK.
+  6. Mobile touch controls.
+  7. Silent farts, with game over if she does too much silent farting with people nearby.
+  8. Austrian dialect and street slang.
+  9. Smell ranges:
+     - silent = slow release, long smell range, the option when no train is passing;
+     - loud = fast release, very short and weak smell, meant for passing trains;
+     - while a train passes, both are allowed and smell is minimal;
+     - light smell → bystanders say what Austrian grannies and mums say to a child who farted.
+
+---
+
+## 1. Concept
+
+| Element | Details |
+|---|---|
+| Location | Berlin, S-Bahnhof Neukölln: platform, green canopy, "NEUKÖLLN" sign, LED train display, graffiti wall (NK44, KIEZ, SPÄTI, 12045, S41…), Fernsehturm in the sky, Altbau houses |
+| Protagonist | Woman, about 35. Mini skirt (red), leather jacket, boots, handbag, sunglasses in her hair. Front view, standing at `G.ZONE.x = 480` |
+| Goal | Survive as long as possible and score points by releasing gas |
+| Threat | Passengers (NPCs) walk past or stop near her. If they **hear** or **smell** her, it's game over |
+| Help | Trains pass through without stopping (Durchfahrt). Their noise and wind cover everything |
+| Fail states | `caught` (heard a loud fart), `smell` (smelled, loud was the source), `silent` (smelled, silent was the source), `burst` (pressure reached 100 %) |
+
+The reference was the Instagram reel `DehWxudxJM0` (genre: "don't fart" flash games). The
+mechanic is a genre convention. All art, characters, text and sound are original. Do not copy a
+specific existing game.
+
+---
+
+## 2. Tech decisions
+
+| Decision | Reason |
+|---|---|
+| Canvas 2D + vanilla JS | The user said "Unity JavaScript", but Unity has no JS (only C#), and WebGL builds are heavy. Canvas works everywhere, also in iframes and on mobile |
+| Classic scripts + global namespace `window.G` | Works from `file://` (ES modules don't). No bundler |
+| Pixel world rendered at **320×180** and upscaled without smoothing | Real, crisp pixels |
+| Own **5×7 bitmap font** (`G.Pix`) | No external fonts (GDPR, offline). Supports ÄÖÜ, ß→SS |
+| Web Audio synthesized sound | No audio files |
+| No external requests (CDN, fonts, analytics) | Self-contained, embeddable |
+
+---
+
+## 3. File map and responsibilities
+
+The scripts load in this exact order from `index.html`. Each file is an IIFE that adds to
+`window.G`.
+
+| File | Lines | Responsibility | Key exports |
+|---|---|---|---|
+| `js/utils.js` | ~80 | Constants and helpers | `G.W=960, G.H=540, G.PIX=3`, `rand, pick, clamp, lerp, easeOutBack, roundRect, circle, ellipse, line, mixColor(hexA,hexB,t)`, `G.isTouch`, storage helpers |
+| `js/pixelfont.js` | ~150 | 5×7 bitmap font with cached glyph canvases | `G.Pix.measure(str,scale)`, `G.Pix.text(ctx,str,x,y,{scale,color,outline,align,baseline})`, `G.Pix.toCanvas(str,scale,color,outline)`. Text is upper-cased. `„“”…–×` are mapped to ASCII-like glyphs |
+| `js/audio.js` | ~270 | Web Audio synth | `G.Audio.init, startFart(intensity), updateFart, stopFart, hmm, whoosh, scribble, clack, train(dur), chime, growl, caught, burst, levelUp, brave, click, isMuted, toggleMute` |
+| `js/input.js` | ~90 | Keyboard, mouse and touch → `{loud, silent, down}` | `G.Input`, `G.vibrate(ms)`. Pointers: left half of the canvas = silent, right half = loud (multitouch; loud wins). `touchstart`/`touchmove` call preventDefault (iOS) |
+| `js/particles.js` | ~110 | Gas puffs (pixel world) and floating texts (UI layer) | `fx.puff(x,y,opts)`, `fx.text(x,y,str,{color,size})`, `update`, `drawPuffs(worldCtx)`, `drawTexts(uiCtx)` |
+| `js/scene.js` | ~470 | Station, trains, zone ring, smell cloud, LED text, NPC faces | `G.FLOOR_Y=452`, `G.ZONE={x:480,r:165}`, `G.drawFace(ctx,kind,x,y,r)`, `class Trains`, `class Station { trains, bg, fg, drawClockHands, drawZone, drawSmell, drawDisplayText }` |
+| `js/crowd.js` | ~390 | NPC passengers: spawning, walking, waiting, sniffing, speech bubbles | `G.SMELL_MIN=0.12`, `G.Crowd { list, bubble, update(dt,level,smell,smellR,frozen), isNear, anyNear, nearest, inSmell(n,R), anyInSmell(R), lookAll(reason), draw, drawBubble }` |
+| `js/player.js` | ~390 | The woman: pressure, release modes, smell, combo, moods, drawing | `G.Player { pressure, smell, smellR, smellSource, mode, releasing, combo, loud, mood, update(dt,input,game), stop(), draw }` |
+| `js/hud.js` | ~160 | Pixel HUD on the UI layer | Score, level/record, BAUCHDRUCK bar, VERDACHT bar with status, touch pads, level banner, start hint (first 8 s) |
+| `js/game.js` | ~270 | Rules, state machine, scoring, levels, two-layer render | `G.Game(canvasCtx, hooks)`, `start, toMenu, pause, resume, update(dt,input), draw, onRelease, lose, zoneState, sniffing` |
+| `js/main.js` | ~180 | Bootstrapping: fit/scale, rAF loop, menus/overlays, fullscreen, keys | `REASONS` texts, `pixelHeading`, `goFullscreen()`, `fit()` |
+| `index.html` | | DOM overlays: `#menu`, `#pause`, `#over`, topbar buttons, rotate hint | |
+| `css/style.css` | | Pixel UI. Every size is `calc(var(--u) * Npx)`, so the UI scales with the canvas | |
+| `tools/sim.js` | | Headless bot balance simulation | |
+| `tools/shot.html` | | Visual test page for headless Chrome | |
+| `js/teacher.js`, `js/inspector.js` | | **DEAD CODE.** Unreferenced leftovers, safe to delete | |
+
+---
+
+## 4. Rendering pipeline
+
+`Game.draw()` uses two layers:
+
+1. **Pixel world** on an offscreen canvas of 320×180. Its ctx has `setTransform(1/3)`, so all
+   world drawing uses the logical coordinates 960×540. Draw positions should be multiples of 3
+   (one "pixel" = 3 logical units). Order:
+   1. background (`station.bg`, pre-rendered)
+   2. trains
+   3. foreground (`station.fg`: pillars, validator, clock face)
+   4. clock hands
+   5. zone ring (`drawZone`, not in menu)
+   6. **smell cloud** (`drawSmell`, when smell > 0.05)
+   7. crowd
+   8. puffs
+   9. player
+   10. full-screen green smell haze (alpha = smell·0.14)
+   11. red or white flash on lose
+
+   Screen shake translates by multiples of `G.PIX`.
+2. **Upscale** the world onto the main canvas with `imageSmoothingEnabled = false`.
+3. **UI layer** on the main canvas, crisp:
+   1. LED display text
+   2. NPC speech bubble
+   3. floating fx texts
+   4. HUD
+
+`main.js fit()` picks an integer scale when that loses at most 15 % of the area, otherwise a
+fractional one. It sets the CSS variable `--u` so the DOM overlays match.
+
+Headless screenshot caveat: the CSS entry animations (`.overlay.show` step/pop, starting at
+opacity 0.3/scale 0.85) do not advance in headless Chrome. To screenshot menus, use a copy of
+the page with the animations stripped.
+
+---
+
+## 5. Game rules (exact)
+
+### 5.1 State machine
+`menu → playing ⇄ paused → caught (2.0 s; burst 2.4 s) → over`. The `over` state calls
+`hooks.onGameOver({reason, time, score, level, trains})`. `main.js` then shows `#over`.
+`visibilitychange`/`blur` pause the game.
+
+### 5.2 Pressure
+- Grows by `0.058 · (1 + (level−1)·0.14)` per second.
+- **Growl** (`*GRUMML*`): every `rand(4.5, 8.5) / (1 + (level−1)·0.08)` s, adds `rand(0.07, 0.13)`.
+  Comes with sound, a 60 ms vibration and screen shake.
+- Pressure ≥ 1 → `lose('burst')`.
+- Release starts above 0.04 pressure and continues down to 0.005 (`START_THRESHOLD`,
+  `STOP_THRESHOLD`).
+
+### 5.3 Release modes (`player.js MODES`)
+| | LOUD (`loud`) | SILENT (`silent`, "Schleicha") |
+|---|---|---|
+| Input | Space / ↑ / K; hold the **right** half on touch | L / Shift / ↓; hold the **left** half on touch |
+| `rate` (pressure released per s) | **0.45** (fast) | **0.14** (slow) |
+| `smell` (smell per unit released) | 0.35 (weak) | 2.4 (strong) |
+| `range` (smell radius, logical px from ZONE.x) | **110** (short) | **250** (long, beyond the 165 zone ring) |
+| Sound | Yes. Anyone inside the zone ring hears it | None |
+| Points per unit | 1000 | 700 |
+| Puffs | 26/s, light green, fast | 9/s, dark green, slow, long life |
+| Mood | `relief` | `sneak` |
+
+- **Train factor:** while `trains.covering`, smell gain is multiplied by `TRAIN_SMELL = 0.15`
+  and the smell decays at 1.4/s instead of 0.3/s. `smellSource` is not updated during a train.
+- **Smell radius** `smellR`:
+  - jumps to the mode's range when smell starts from below 0.05;
+  - otherwise eases toward the current mode's range (`dt·2.5`).
+  - When smell reaches 0, `smellR = 0` and `smellSource = null`.
+- **Smell decay** (not releasing): 0.3/s without a train, 1.4/s with one.
+
+### 5.4 Being heard (loud)
+If `player.loud && crowd.anyNear() && !trains.covering`, then `lose('caught')` **instantly**.
+`anyNear` means an NPC is within `ZONE.r = 165` of `ZONE.x`.
+
+### 5.5 Being smelled (both modes)
+- `game.sniffing` = `player.smell > G.SMELL_MIN (0.12)` and some NPC has
+  `|n.x − ZONE.x| < player.smellR`.
+- While sniffing: `suspicion += (smell − 0.05) · 1.2 · dt`.
+- Otherwise: `suspicion −= 0.25 · dt`. The value is clamped to 0..1.
+- `suspicion ≥ 1` → `lose(player.smellSource === 'silent' ? 'silent' : 'smell')`.
+- NPCs in the cloud get `sick = 1.2` (green face). Waiting NPCs leave faster (`waitT −= 2·dt`),
+  and walking ones hurry (×1.6).
+- **Remarks** (speech bubbles):
+  - Each NPC remarks at most once (`n.remarked`).
+  - Global cooldown of 2.5 s. A bubble lives 2.4 s.
+  - Not shown when a final bubble is up.
+  - `smell < 0.45` → **MILD** line, black text: Austrian granny/mum talking to a child who farted.
+  - `smell ≥ 0.45` → **WARN** line, orange text.
+  - The final line on game over is red and never expires.
+
+### 5.6 Trains (`scene.js Trains`)
+- States: `idle → announce (1.8 s, chime, LED "VORSICHT! ZUGDURCHFAHRT!" blinking) → passing → idle`.
+- `covering` = `passing || echo > 0`. `echo` is a 0.4 s grace period after the train leaves.
+  In this window the zone shows `ending` ("GLEI AUS!").
+- Cars: 4 (level < 4), 3 (level 4–6), 2 (level ≥ 7). `CAR_W = 360`.
+  Speed `640 + min(level,10)·30` px/s. Random direction.
+- Idle interval: `rand(6.5, 10.5) + min(level·0.5, 4)` s. The LED shows the countdown
+  `DURCHFAHRT IN m:ss`.
+
+### 5.7 Crowd (`crowd.js params(level)`)
+| Param | Formula |
+|---|---|
+| spawn interval | `max(1.5, 4.6 − 0.4·level)` × rand(0.7, 1.3) |
+| max NPCs | `min(6, 2 + floor(level/2))` |
+| stop chance | `min(0.75, 0.35 + 0.06·level)`. 60 % of stoppers stop **inside** the zone ring (55..150 from her) |
+| wait time | `rand(2.2 + 0.2·level, 4.5 + 0.45·level)` |
+
+NPC types: beanie hipster, Oma with shopping trolley, punk with mohawk, cap teen with
+skateboard, business man (tie and case), headphones kid, scarf person, tourist with map,
+long-haired person with bottle.
+
+### 5.8 Scoring and levels
+- `score += amt · points · combo · (train ? 2 : 1)`. A train shows "ZUGLÄRM X2" once per train.
+- Combo: +0.5 for every 0.6 s of continuous release, up to step 6 (×4). Switching mode
+  without letting go keeps the combo.
+- Survival: +5 points per second.
+- Level = `1 + floor(time / 25)`. A banner shows a subtitle from
+  `['MEHR LEIT!','STOSSZEIT, OIDA!','WENIGA ZÜG!','BUMMVOLL!','NA SERVAS!']`.
+- The record is stored in `localStorage['pupsAlarm.best']`. Mute is stored in
+  `localStorage['gazKacagi.muted']`. These are legacy key names: keep them, or players lose
+  their records.
+
+### 5.9 Zone ring colors (`game.zoneState` → `station.drawZone`)
+Priority order:
+
+| State | Condition | Color | HUD status |
+|---|---|---|---|
+| `train` | train passing | blue | GEMMA! |
+| `ending` | echo grace | blinks blue/yellow | GLEI AUS! |
+| `sniff` | `game.sniffing` | blinks orange/red | SCHNÜFFL! |
+| `near` | someone in the 165 ring | red | OBACHT! |
+| `announce` | train announced | green | ZUG KUMMT |
+| `free` | | green | PASST |
+
+The smell cloud (`drawSmell`) is a separate translucent green ellipse with radius `smellR`.
+A dotted ring rotates around it.
+
+### 5.10 Player moods (face)
+`normal`, `strain` (red face, sweat), `panic` (someone near and pressure > 0.65), `relief`
+(loud release, eyes closed), `sneak` (silent release, innocent side glance), `shame` (hands on
+face after losing). Above 0.85 pressure, white steam puffs come out of her head.
+
+---
+
+## 6. Balance (bot simulation, `node tools/sim.js`)
+
+Averages over 15–25 games each. The values have high variance (±5 s).
+
+| Bot | Strategy | Result (current tuning) |
+|---|---|---|
+| `silent-spam` | holds silent all the time | dies after ~12–14 s, reason `silent` |
+| `smart-loud` | loud only when nobody is near or a train passes | ~65–68 s, dies by `burst` |
+| `smart+silent` | smart-loud, silent as an emergency | ~58–70 s |
+| `silent-smart` | silent when nobody is within ~300 px, loud on trains | ~45–55 s |
+
+Targets when re-tuning:
+- holding a button blindly must die in under ~15 s;
+- skilled play should reach about level 3 (60–70 s);
+- silent must stay a real alternative to waiting for a train.
+
+The idle bot (never presses) bursts at ~13 s.
+
+Main knobs:
+- `MODES` in `player.js`;
+- `TRAIN_SMELL`;
+- the smell decay `0.3` in `player.js`;
+- suspicion gain `(smell − 0.05)·1.2` in `game.js`;
+- `G.SMELL_MIN` in `crowd.js`;
+- `params(level)` in `crowd.js`;
+- train interval in `scene.js`.
+
+---
+
+## 7. Text inventory (Austrian German)
+
+All in-game text goes through the pixel font. Keep it in **uppercase-friendly** form, and keep
+the dialect.
+
+| Where | Lines |
+|---|---|
+| Title | SCHAS-ALARM; tag "S-BAHNHOF NEUKÖLLN · BAHNSTEIG" |
+| Buttons | GEMMA! (start), WEITA (resume), NO AMOI! (restart), TON: AN/AUS, VOLLBILD |
+| Rotate hint | HANDY QUER HALTN – IS LEIWANDA! |
+| Lose reasons (`main.js REASONS`) | caught `DAWISCHT!` · smell `AM GSTANK DAWISCHT!` · silent `Z'VÜ GSCHLICHN!` · burst `GPLATZT!` |
+| Over screen | ZÜG ABGWOART · ★ NEUER REKORD – LEIWAND! ★ |
+| Final bubble: caught | OIDA! · HEAST, WOS WOA DES?! · GEH BITTE! · NA SERVAS! |
+| Final bubble: smell | PFUI TEIFE! · WER HOT DO GSCHASST?! · DES STINKT JO UR! · BAH, IS DES GRAUSIG! |
+| Final bubble: silent | A SCHLEICHA! I RIACH DES! · HEAST, DES WOARST DU, GEL?! · DU WOARST DES! I HOB'S GRIACHN! |
+| Final bubble: burst | JESSASMARIA! · I GLAUB I STEH IM WOID! · NA BUMM, OIDA! |
+| **MILD** remark (granny/mum to a child) | HOPPALA! WER HOT DO A SCHASERL LOSSN? · PFUI GACKI! · WOS KA MIET' ZOIT, MUASS AUSSE! · NA, HOST A LÜFTERL LOSSN? · GSUND IS', GEL? · JA WER WOA DENN DES, HM? |
+| **WARN** remark | OIDA, WOS RIACHT DO SO?! · PFUI DEIXL! · HEAST, DO STINKT WOS! · NA GEH, DES IS JO GRAUSIG! |
+| HUD labels | PUNKTE, LEVEL, REKORD, BAUCHDRUCK ("HÜFE! n%" above 80 %), VERDACHT |
+| HUD status | PASST · ZUG KUMMT · GEMMA! · GLEI AUS! · SCHNÜFFL! · OBACHT! |
+| Touch pads | LEISE "HALTN · SCHLEICHA" (left) · LAUT "HALTN · SCHAS" (right) |
+| Start hint (first 8 s, panel y 99..200; must stay above her head at y≈213) | (touch) LINKS HALTN = LEISE · RECHTS HALTN = LAUT / (desktop) LEERTASTE = LAUT · L ODER SHIFT = LEISE · LAUT: NUR WENN KANA IM KREIS IS – ODER BEIM ZUG! · LEISE: GEHT LANGSAM, RIACHT OWA WEIT – NED Z'VÜ! · FOAHRT A ZUG DURCH, GEHT OIS – DA RIACHT KANA WOS. |
+| Fart words | sound words for loud (`SOUND_WORDS`), `*FSSS*`-style words for silent (`SILENT_WORDS`), `*GRUMML*` for growl |
+| LED | DURCHFAHRT IN m:ss · VORSICHT! ZUGDURCHFAHRT! · >>> ZUGDURCHFAHRT >>> |
+
+Glossary: Oida = dude · Heast = hey/listen · Gemma = let's go · Dawischt = caught · Schas = fart ·
+Schleicha = silent fart · Gstank = stink · riachn = to smell · z'vü = too much · Obacht = watch out ·
+Hüfe = help · leiwand = great · Pfui Teife/Deixl = yuck · Gacki = poo (child talk) ·
+"Wos ka Miet' zoit, muass ausse" = "whoever doesn't pay rent has to get out" (classic saying
+when a child farts).
+
+---
+
+## 8. Mobile specifics
+- On touch devices (`G.isTouch`), the start button calls `goFullscreen()`: Fullscreen API plus
+  `screen.orientation.lock('landscape')` (Android; iOS ignores it).
+- Safe-area padding on `#app`. Portrait with a coarse pointer shows `#rotate`.
+- `button { touch-action: manipulation }`, `#game { touch-action: none }`. Long-press callout and
+  selection are disabled.
+- `navigator.vibrate` is used for growls and for losing.
+- Untested on real devices (touch feel, audio unlock on iOS, vibration). Mention this to the user
+  when relevant.
+
+---
+
+## 9. Testing workflow
+
+1. **Syntax:** `for f in js/*.js; do node --check "$f"; done`
+2. **Balance:** `node tools/sim.js`
+   - It loads the real scripts from `index.html` (except `main.js`) into a Node `vm` with a
+     Proxy stub canvas.
+   - Bots return `'loud' | 'silent' | null` each frame. Add bots at the bottom of the file.
+3. **Visual:** `tools/shot.html` builds games, forces states and stacks three 960×540 canvases.
+   - To force an idle train, set `g.trains.state='idle'; g.trains.echo=0; g.trains.timer=99`.
+   - Render it with:
+     ```bash
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+       --allow-file-access-from-files --window-size=960,1620 \
+       --screenshot="$PWD/shot.png" "file://$PWD/tools/shot.html"
+     ```
+   - The page writes debug JSON into `document.title`. Read it with `--dump-dom | grep title`.
+   - Test pages need `<meta charset="utf-8">`, otherwise umlauts break.
+4. Open `index.html` in a browser for a manual check. Desktop: Space / L. Touch emulation:
+   DevTools.
+
+---
+
+## 10. Conventions and gotchas
+- All coordinates are logical 960×540. World pixel art should snap to multiples of 3.
+- Pixel-font scale 2 or 3 in the world means scale ≥ 3 for readability. Graffiti at scale 2
+  looked garbled.
+- Do not add external resources. Keep `file://` compatibility (no `fetch` of local files, no ES
+  modules).
+- New text must use the Austrian dialect and work in the pixel font (check for missing glyphs;
+  `G.Pix` maps a few special characters).
+- Keep `localStorage` key names.
+- The user's environment is a MacBook. Installing tools is allowed if needed.
+  Destructive `rm` may be denied: give the user the command instead.
+- Delivery: static files (`index.html`, `css/`, `js/`). `tools/` is optional and not needed in
+  production. Embed with `<iframe allow="fullscreen">`.
+
+---
+
+## 11. Ideas / backlog
+
+The planned v2 features are in **`FUTURE_FEATURES.md`**: craftpix-like detailed pixel art, an accurate Neukölln station, a homeless scapegoat NPC and comic-style dialogue boxes. They are not implemented yet, so do not start them without the user's go-ahead.
+
+Smaller ideas:
+- Real-device test pass (iOS audio unlock, vibration, fullscreen behaviour).
+- Delete `js/teacher.js` and `js/inspector.js`.
+- Separate SFX for NPC remarks (a short "hmm" sniff sound already exists in `G.Audio.hmm`).
+- Avoid the overlap between floating combo texts ("X2,5") and the LED display.

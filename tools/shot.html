@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#000">
+<!-- Visual test page: renders 3 game states stacked (start hint / mild smell / warn smell). See PLAN.md §9 for the headless Chrome command. -->
+<script src="../js/utils.js"></script><script src="../js/pixelfont.js"></script><script src="../js/audio.js"></script>
+<script src="../js/input.js"></script><script src="../js/particles.js"></script><script src="../js/scene.js"></script>
+<script src="../js/crowd.js"></script><script src="../js/player.js"></script><script src="../js/hud.js"></script><script src="../js/game.js"></script>
+<script>
+G.isTouch = true;
+function mk(){ const c=document.createElement('canvas'); c.width=960; c.height=540; c.style.display='block'; document.body.appendChild(c); return c.getContext('2d'); }
+function sim(g, secs, m){ for(let i=0;i<secs*60;i++){ G.Input.loud=m==='loud'; G.Input.silent=m==='silent'; g.update(1/60,{loud:m==='loud',silent:m==='silent',down:!!m}); } }
+// 1) Start-Hinweis
+let g=new G.Game(mk(),{}); g.start(); sim(g,1,null); g.draw();
+// 2) leichter Gstank: Oma-Spruch + Duftwolke
+let g2=new G.Game(mk(),{}); g2.start(); sim(g2,9,null); g2.crowd.list.length=0; g2.crowd.spawnT=99;
+g2.crowd.spawn(3); let n=g2.crowd.list[g2.crowd.list.length-1]; n.x=690; n.state='wait'; n.waitT=99;
+g2.trains.state='idle'; g2.trains.echo=0; g2.trains.timer=99; g2.player.pressure=0.7; sim(g2,0.5,'silent'); g2.draw();
+document.title=JSON.stringify({s:g2.player.smell.toFixed(2),R:g2.player.smellR|0,b:g2.crowd.bubble&&g2.crowd.bubble.text,z:g2.zoneState});
+// 3) viel Gstank: Warnung
+let g3=new G.Game(mk(),{}); g3.start(); sim(g3,9,null); g3.crowd.list.length=0; g3.crowd.spawnT=99;
+g3.trains.state='idle'; g3.trains.echo=0; g3.trains.timer=99; g3.player.pressure=0.9; sim(g3,2.5,'silent');
+g3.crowd.spawn(3); let m=g3.crowd.list[g3.crowd.list.length-1]; m.x=300; m.state='wait'; m.waitT=99; sim(g3,0.3,'silent'); g3.draw();
+</script></body></html>

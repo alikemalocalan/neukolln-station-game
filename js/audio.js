@@ -1,0 +1,269 @@
+/* Web Audio ile sentezlenen tüm sesler — hiç ses dosyası yok */
+(function () {
+  'use strict';
+  const G = window.G;
+
+  let ctx = null, master = null, brown = null, white = null, voice = null;
+  let muted = G.storage.get('gazKacagi.muted', '0') === '1';
+  const VOLUME = 0.8;
+
+  function makeNoise(kind) {
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (kind === 'brown') {
+        last = (last + 0.02 * w) / 1.02;
+        d[i] = last * 3.5;
+      } else {
+        d[i] = w;
+      }
+    }
+    return buf;
+  }
+
+  /** Tarayıcı kuralı: AudioContext ilk kullanıcı etkileşiminde başlatılmalı */
+  function init() {
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : VOLUME;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp);
+    comp.connect(ctx.destination);
+    brown = makeNoise('brown');
+    white = makeNoise('white');
+  }
+
+  const ok = () => !!ctx && ctx.state !== 'closed';
+
+  function envGain(t, attack, peak, dur) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, attack + 0.01));
+    g.connect(master);
+    return g;
+  }
+
+  function tone(type, f0, f1, dur, vol, delay) {
+    if (!ok()) return;
+    const t = ctx.currentTime + (delay || 0);
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.connect(envGain(t, 0.01, vol, dur));
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  function noise(buf, dur, vol, ftype, freq, delay, q) {
+    if (!ok()) return;
+    const t = ctx.currentTime + (delay || 0);
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = ftype;
+    f.frequency.value = freq;
+    f.Q.value = q || 1;
+    s.connect(f);
+    f.connect(envGain(t, 0.005, vol, dur));
+    s.start(t, Math.random() * 1.5);
+    s.stop(t + dur + 0.05);
+  }
+
+  /* ---------- Sürekli gaz sesi (basılı tutulduğu sürece) ---------- */
+  function startFart(intensity) {
+    if (!ok() || voice) return;
+    const t = ctx.currentTime;
+    const base = G.rand(65, 105);
+
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.35 + 0.35 * intensity, t + 0.03);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 350 + 600 * intensity;
+    filter.Q.value = 6;
+
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(base * 1.6, t);
+    osc.frequency.exponentialRampToValueAtTime(base, t + 0.12);
+
+    // "pırpır" titreşimi: frekansı kare dalga ile modüle et
+    const flutter = ctx.createOscillator();
+    flutter.type = 'square';
+    flutter.frequency.value = G.rand(18, 30);
+    const flutterDepth = ctx.createGain();
+    flutterDepth.gain.value = base * 0.3;
+    flutter.connect(flutterDepth);
+    flutterDepth.connect(osc.frequency);
+
+    // genlik dalgalanması
+    const am = ctx.createGain();
+    am.gain.value = 0.55;
+    const amOsc = ctx.createOscillator();
+    amOsc.frequency.value = G.rand(9, 15);
+    const amDepth = ctx.createGain();
+    amDepth.gain.value = 0.45;
+    amOsc.connect(amDepth);
+    amDepth.connect(am.gain);
+
+    // hava sesi
+    const n = ctx.createBufferSource();
+    n.buffer = brown;
+    n.loop = true;
+    const nGain = ctx.createGain();
+    nGain.gain.value = 0.6;
+
+    osc.connect(am);
+    n.connect(nGain);
+    nGain.connect(am);
+    am.connect(filter);
+    filter.connect(out);
+    out.connect(master);
+
+    osc.start(t);
+    flutter.start(t);
+    amOsc.start(t);
+    n.start(t, Math.random());
+    voice = { out, osc, flutter, amOsc, n, filter, base };
+  }
+
+  function updateFart(intensity) {
+    if (!voice || !ok()) return;
+    const t = ctx.currentTime, v = voice;
+    v.osc.frequency.setTargetAtTime(v.base * G.rand(0.75, 1.3), t, 0.06);
+    v.flutter.frequency.setTargetAtTime(G.rand(14, 34), t, 0.08);
+    v.filter.frequency.setTargetAtTime(300 + 700 * intensity, t, 0.08);
+  }
+
+  function stopFart() {
+    if (!voice || !ok()) {
+      voice = null;
+      return;
+    }
+    const v = voice;
+    voice = null;
+    const t = ctx.currentTime;
+    v.out.gain.cancelScheduledValues(t);
+    v.out.gain.setValueAtTime(Math.max(0.0001, v.out.gain.value), t);
+    v.out.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    v.osc.frequency.setTargetAtTime(v.base * 1.8, t, 0.05); // sonda küçük "vık"
+    const end = t + 0.2;
+    [v.osc, v.flutter, v.amOsc, v.n].forEach((o) => o.stop(end));
+  }
+
+  G.Audio = {
+    init,
+    startFart,
+    updateFart,
+    stopFart,
+    hmm() {
+      tone('triangle', 230, 170, 0.4, 0.22);
+      tone('sine', 460, 340, 0.4, 0.05);
+    },
+    whoosh() {
+      noise(white, 0.22, 0.12, 'bandpass', 1200, 0, 0.8);
+    },
+    scribble() { // Kuli auf Block
+      noise(white, 0.07, 0.025, 'bandpass', 3500, 0, 2);
+    },
+    clack() { // Schienenstoß: ta-dam
+      noise(brown, 0.07, 0.22, 'lowpass', 240);
+      noise(brown, 0.07, 0.18, 'lowpass', 220, 0.13);
+    },
+    train(dur) { // Zugdurchfahrt: Rauschen + Schienenstöße + Quietschen
+      if (!ok()) return;
+      const t = ctx.currentTime;
+      const s = ctx.createBufferSource();
+      s.buffer = brown;
+      s.loop = true;
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(300, t);
+      f.frequency.linearRampToValueAtTime(950, t + dur * 0.5);
+      f.frequency.linearRampToValueAtTime(300, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.9, t + 0.5);
+      g.gain.setValueAtTime(0.9, t + Math.max(0.6, dur - 0.6));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.3);
+      s.connect(f);
+      f.connect(g);
+      g.connect(master);
+      s.start(t, Math.random());
+      s.stop(t + dur + 0.4);
+      for (let k = 0.3; k < dur; k += 0.22) noise(brown, 0.05, 0.35, 'lowpass', 260, k);
+      tone('sawtooth', 1800, 1650, dur * 0.8, 0.012, 0.2);
+    },
+    chime() { // Ansage-Gong
+      tone('sine', 784, 784, 0.7, 0.16);
+      tone('sine', 622, 622, 1.0, 0.16, 0.38);
+    },
+    growl() {
+      if (!ok()) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(70, t);
+      o.frequency.linearRampToValueAtTime(45, t + 0.9);
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 180;
+      const am = ctx.createGain();
+      am.gain.value = 0.5;
+      const l = ctx.createOscillator();
+      l.frequency.value = 7;
+      const ld = ctx.createGain();
+      ld.gain.value = 0.5;
+      l.connect(ld);
+      ld.connect(am.gain);
+      o.connect(f);
+      f.connect(am);
+      am.connect(envGain(t, 0.08, 0.55, 0.95));
+      o.start(t);
+      l.start(t);
+      o.stop(t + 1);
+      l.stop(t + 1);
+    },
+    caught() {
+      // hüzünlü trombon: wah wah wah waaah
+      tone('square', 494, 494, 0.16, 0.12);
+      tone('square', 466, 466, 0.16, 0.12, 0.2);
+      tone('square', 440, 440, 0.16, 0.12, 0.4);
+      tone('square', 415, 330, 0.7, 0.13, 0.6);
+    },
+    burst() {
+      noise(brown, 1.6, 0.9, 'lowpass', 700);
+      tone('sawtooth', 90, 30, 1.4, 0.35);
+      noise(white, 0.4, 0.2, 'lowpass', 2000);
+    },
+    levelUp() {
+      [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.14, 0.14, i * 0.08));
+    },
+    brave() {
+      tone('triangle', 880, 1320, 0.12, 0.08);
+    },
+    click() {
+      tone('sine', 660, 990, 0.07, 0.1);
+    },
+    isMuted: () => muted,
+    toggleMute() {
+      muted = !muted;
+      G.storage.set('gazKacagi.muted', muted ? '1' : '0');
+      if (master) master.gain.setTargetAtTime(muted ? 0 : VOLUME, ctx.currentTime, 0.02);
+      return muted;
+    },
+  };
+})();

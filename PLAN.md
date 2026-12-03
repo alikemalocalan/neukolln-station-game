@@ -49,11 +49,11 @@
 
 | Element | Details |
 |---|---|
-| Location | Berlin, S-Bahnhof Neukölln (3/4 top-down island platform): two tracks (S41/S42 top, S45/S46/S47 bottom), warm wooden canopy on cast-iron columns, central escalator & stairs, blue DB displays, hanging clock, benches, trash bins, Info-Ruf pillar, route-map column, graffiti wall, trees & Altbau houses |
-| Protagonist | Woman, about 35, Berlin street style: black leather mini skirt with chain belt, oversized charcoal mohair bomber, ripped tights, platform boots, pink tinted oval glasses, studded bag with plush charm. Standing at `G.ZONE = { x: 480, y: 318, r: 108 }` |
+| Location | Berlin, S-Bahnhof Neukölln (flat theatre-stage side view): warm wooden canopy on ornate cast-iron columns, NEUKÖLLN sign, blue DB display, hanging clock, central-right escalator & stairs, benches, orange trash bin, Info-Ruf pillar, route-map column, graffiti wall (`NK44`, `KIEZ`, `SPÄTI`, `12045`, `S41`), trees, Fernsehturm & Altbau houses |
+| Protagonist | Woman, about 35, Berlin street style (black leather mini skirt with chain belt, oversized charcoal mohair bomber, ripped tights, white tube socks, platform boots, pink tinted oval glasses, studded bag with pink plush charm). **Front-facing**, standing still at `G.ZONE.x = 480`, feet on `G.FLOOR_Y = 452` |
 | Goal | Survive as long as possible and score points by releasing gas |
-| Threat | Passengers (Berlin street styles, Austrian Oma, conservative Muslim Neukölln elders) walk in 2D or stop near her. If they **hear** or **smell** her, it's game over |
-| Help | Trains pass on both tracks without stopping (Durchfahrt) and cover noise & smell. A homeless bottle collector (**Sandler**) near her acts as a one-time **scapegoat** (+500) |
+| Threat | Passengers (Berlin street styles, Austrian Oma, conservative Muslim Neukölln elders) walk left/right along `G.FLOOR_Y` or stop near her. If they **hear** or **smell** her, it's game over |
+| Help | Detailed side-view S-Bahn trains pass along the track without stopping (`Durchfahrt`) and cover noise & smell. A homeless bottle collector (**Sandler**) near her acts as a one-time **scapegoat** (+500) |
 | Fail states | `caught` (heard a loud fart), `smell` (smelled, loud was the source), `silent` (smelled, silent was the source), `burst` (pressure reached 100 %) |
 
 The reference was the Instagram reel `DehWxudxJM0` (genre: "don't fart" flash games). The
@@ -68,8 +68,8 @@ specific existing game.
 |---|---|
 | Canvas 2D + vanilla JS | The user said "Unity JavaScript", but Unity has no JS (only C#), and WebGL builds are heavy. Canvas works everywhere, also in iframes and on mobile |
 | Classic scripts + global namespace `window.G` | Works from `file://` (ES modules don't). No bundler |
-| Pixel world rendered at **480×270** (`G.PIX = 2`) and upscaled without smoothing | Detailed craftpix-inspired pixels, still crisp |
-| Palette-indexed sprites in code (`G.Sprites`) | Compiled once to offscreen canvases and cached; zero external image files (`file://` compatible) |
+| Pixel world rendered at **640×360** (`G.WORLD_W=640, G.WORLD_H=360, G.PIX=1.5`) and upscaled without smoothing | Industry-standard Hi-Bit resolution (scales ×2 to 720p, ×3 to 1080p, ×6 to 4K) |
+| Real per-character PNG sprite sheets (`assets/sprites/*.png`) packed into `js/sprite_atlas.js` | Built by `tools/build_assets.js` (zero deps) as `file://`-safe base64 PNG Data URIs |
 | Own **5×7 bitmap font** (`G.Pix`) | No external fonts (GDPR, offline). Supports ÄÖÜ, ß→SS |
 | Web Audio synthesized sound | No audio files |
 | No external requests (CDN, fonts, analytics) | Self-contained, embeddable |
@@ -83,18 +83,19 @@ The scripts load in this exact order from `index.html`. Each file is an IIFE tha
 
 | File | Lines | Responsibility | Key exports |
 |---|---|---|---|
-| `js/utils.js` | ~85 | Constants and helpers | `G.W=960, G.H=540, G.PIX=2`, `G.dist`, `rand, pick, clamp, lerp, easeOutBack, roundRect, circle, ellipse, line, mixColor(hexA,hexB,t)`, `G.isTouch`, storage helpers |
+| `js/utils.js` | ~85 | Constants and helpers | `G.W=960, G.H=540, G.WORLD_W=640, G.WORLD_H=360, G.PIX=1.5`, `G.dist`, `rand, pick, clamp, lerp, easeOutBack, roundRect, circle, ellipse, line, mixColor`, `G.isTouch`, storage helpers |
 | `js/pixelfont.js` | ~150 | 5×7 bitmap font with cached glyph canvases | `G.Pix.measure(str,scale)`, `G.Pix.text(ctx,str,x,y,{scale,color,outline,align,baseline})`, `G.Pix.toCanvas(str,scale,color,outline)`. Text is upper-cased. `„“”…–×` are mapped to ASCII-like glyphs |
-| `js/sprites.js` | ~420 | Palette-indexed pixel-art compiler, cache & layered character/prop grids | `G.Sprites.compile, draw, ramp, getNpcSprite, getPlayerSprite, getDogSprite, getTrolleySprite, getProp` |
+| `js/sprite_atlas.js` | ~20 | Generated PNG Data URI atlas (17 sheets) | `G.ATLAS` (`player`, 13 `npc_*`, `npc_dog`, `trolleys`, `sbahn`) |
+| `js/sprites.js` | ~65 | Decodes `G.ATLAS` Data URIs and draws animation frames | `G.Sprites.ready(cb), drawFrame(ctx,sheet,frame,x,y,opts), has(name)` |
 | `js/audio.js` | ~280 | Web Audio synth | `G.Audio.init, startFart, updateFart, stopFart, hmm, whoosh, scribble, clack, train, chime, growl, caught, burst, levelUp, brave, click, blip(pitch), blame, isMuted, toggleMute` |
 | `js/input.js` | ~90 | Keyboard, mouse and touch → `{loud, silent, down}` | `G.Input`, `G.vibrate(ms)`. Pointers: left half of the canvas = silent, right half = loud (multitouch; loud wins). `touchstart`/`touchmove` call preventDefault (iOS) |
 | `js/particles.js` | ~110 | Gas puffs (pixel world) and floating texts (UI layer) | `fx.puff(x,y,opts)`, `fx.text(x,y,str,{color,size})`, `update`, `drawPuffs(worldCtx)`, `drawTexts(uiCtx)` |
 | `js/dialog.js` | ~240 | Comic speech balloons above speakers' heads + typewriter + anti-overlap | `G.Dialog.reset, say(speaker,text,opts), update(dt), draw(uiCtx), hasFinal()` |
-| `js/scene.js` | ~470 | 3/4 top-down station, two-track trains, wooden canopy, escalator, zone/smell rings, DB displays | `G.PLATFORM`, `G.ZONE={x:480,y:318,r:108}`, `G.ESCALATOR`, `G.BINS`, `G.BENCHES`, `G.drawFace`, `Trains`, `Station` |
-| `js/crowd.js` | ~370 | 2D NPCs, Berlin street styles, Neukölln elders (40% immigrant), homeless Sandler + dog, scapegoat | `G.SMELL_MIN=0.12`, `G.Crowd { list, update, isNear, anyNear, nearest, inSmell, anyInSmell, scapegoat, triggerScapegoat, lookAll, collectDrawables }` |
-| `js/player.js` | ~220 | Berlin street style woman at `(G.ZONE.x, G.ZONE.y)`: pressure, release, smell, combo, moods, thought balloons | `G.Player { pressure, smell, smellR, smellSource, mode, releasing, combo, loud, mood, update, stop, draw }` |
-| `js/hud.js` | ~160 | Pixel HUD on the UI layer | Score, level/record, BAUCHDRUCK bar, VERDACHT bar with status, touch pads, level banner, start hint (first 8 s, y 148..234) |
-| `js/game.js` | ~290 | 2D rules, scapegoat slow-mo/grace, state machine, Y-sorted rendering | `G.Game(canvasCtx, hooks)`, `start, toMenu, pause, resume, update, draw, onRelease, triggerScapegoat, lose, zoneState, sniffing` |
+| `js/scene.js` | ~470 | Flat side-view Neukölln station, detailed wide-perspective S-Bahn, wooden canopy, escalator, zone/smell rings, DB display | `G.FLOOR_Y=452`, `G.ZONE={x:480,r:165}`, `G.ESCALATOR_X=752`, `G.BIN_X=330`, `G.drawFace`, `Trains`, `Station` |
+| `js/crowd.js` | ~320 | 1D side-view NPCs along `G.FLOOR_Y`, Berlin street styles, Neukölln elders (40% immigrant), homeless Sandler + dog, scapegoat | `G.SMELL_MIN=0.12`, `G.Crowd { list, update, isNear, anyNear, nearest, inSmell, anyInSmell, scapegoat, triggerScapegoat, lookAll, draw }` |
+| `js/player.js` | ~220 | Front-facing Berlin street style woman at `(G.ZONE.x, G.FLOOR_Y)`: pressure, release, smell, combo, moods, thought balloons | `G.Player { pressure, smell, smellR, smellSource, mode, releasing, combo, loud, mood, update, stop, draw }` |
+| `js/hud.js` | ~160 | Pixel HUD on the UI layer | Score, level/record, BAUCHDRUCK bar, VERDACHT bar with status, touch pads, level banner, start hint (first 8 s, y 160..246) |
+| `js/game.js` | ~270 | 1D side-view rules, scapegoat slow-mo/grace, state machine, two-layer rendering | `G.Game(canvasCtx, hooks)`, `start, toMenu, pause, resume, update, draw, onRelease, triggerScapegoat, lose, zoneState, sniffing` |
 | `js/main.js` | ~180 | Bootstrapping: fit/scale, rAF loop, menus/overlays, fullscreen, keys | `REASONS` texts, `pixelHeading`, `goFullscreen()`, `fit()` |
 | `index.html` | | DOM overlays: `#menu`, `#pause`, `#over`, topbar buttons, rotate hint | |
 | `css/style.css` | | Pixel UI. Every size is `calc(var(--u) * Npx)`, so the UI scales with the canvas | |
@@ -108,18 +109,17 @@ The scripts load in this exact order from `index.html`. Each file is an IIFE tha
 
 `Game.draw()` uses two layers:
 
-1. **Pixel world** on an offscreen canvas of 480×270 (`G.PIX = 2`). Its ctx has `setTransform(1/2)`, so all
-   world drawing uses the logical coordinates 960×540. Draw positions should be multiples of 2
-   (one "pixel" = 2 logical units). Order:
-   1. background (`station.bg`, pre-rendered: skyline/trees/graffiti, Track 1 rails, island platform tiles, Track 2 rails)
-   2. Track 1 trains (`trains.drawTrack(w, 1)`)
-   3. escalator & train edge light flicker
-   4. zone ring (`drawZone`, not in menu)
-   5. **smell cloud** (`drawSmell`, when smell > 0.05)
-   6. Y-sorted entities & station props (NPCs, dog, player, columns, benches, bins, Info-Ruf, route-map, signs, bollards)
-   7. puffs
-   8. wooden canopy, NEUKÖLLN sign, DB display housings & clock (`station.canopy`, `drawClockHands`)
-   9. Track 2 trains in foreground (`trains.drawTrack(w, 2)`)
+1. **Pixel world** on an offscreen canvas of 640×360 (`G.WORLD_W × G.WORLD_H`, `G.PIX = 1.5`). Its ctx has `setTransform(2/3)`, so all
+   world drawing uses the logical coordinates 960×540. Order:
+   1. background (`station.bg`, pre-rendered: sky, skyline/Fernsehturm, Altbauten, trees, graffiti wall, track, platform, wooden canopy, NEUKÖLLN sign, DB housing, benches, trash bin, Info-Ruf, route-map, escalator)
+   2. detailed wide-perspective side-view train (`trains.draw`)
+   3. foreground (`station.fg`: ornate cast-iron columns with brackets, clock face, validator)
+   4. clock hands + train platform-edge light flicker
+   5. zone ring (`drawZone`, not in menu)
+   6. **smell cloud** (`drawSmell`, when smell > 0.05)
+   7. crowd (`crowd.draw`: side-view NPCs, trolleys, dog along `G.FLOOR_Y`)
+   8. puffs
+   9. front-facing player (`player.draw`)
    10. full-screen green smell haze (alpha = smell·0.14)
    11. red or white flash on lose
 
@@ -161,7 +161,7 @@ the page with the animations stripped.
 | Input | Space / ↑ / K; hold the **right** half on touch | L / Shift / ↓; hold the **left** half on touch |
 | `rate` (pressure released per s) | **0.45** (fast) | **0.14** (slow) |
 | `smell` (smell per unit released) | 0.35 (weak) | 2.4 (strong) |
-| `range` (smell radius, 2D logical px from `G.ZONE`) | **96** (short) | **215** (long, beyond the 108 zone ring) |
+| `range` (smell radius, 1D logical px from `G.ZONE.x`) | **110** (short) | **250** (long, beyond the 165 zone ring) |
 | Sound | Yes. Anyone inside the zone ring hears it | None |
 | Points per unit | 1000 | 700 |
 | Puffs | 26/s, light green, fast | 9/s, dark green, slow, long life |
@@ -176,45 +176,44 @@ the page with the animations stripped.
 - **Smell decay** (not releasing): 0.3/s without a train, 1.4/s with one.
 
 ### 5.4 Being heard (loud) and Scapegoat ("Sündenbock")
-- If `player.loud && crowd.anyNear() && !trains.covering` (a non-homeless NPC is within `ZONE.r = 108` of `(480, 318)`), check `crowd.scapegoat()`:
-  - If an unblamed homeless NPC (`kind: 'homeless'`, `!n.blamed`) is within `105 px` of `(G.ZONE.x, G.ZONE.y)` (or `blameGrace > 0`), the fart is blamed on him instead of losing!
+- If `player.loud && crowd.anyNear() && !trains.covering` (a non-homeless NPC is within `ZONE.r = 165` of `ZONE.x`), check `crowd.scapegoat()`:
+  - If an unblamed homeless NPC (`kind: 'homeless'`, `!n.blamed`) is within `135 px` of `G.ZONE.x` (or `blameGrace > 0`), the fart is blamed on him instead of losing!
   - Otherwise `lose('caught')` **instantly**.
-- Scapegoat also absorbs **smell** when `sniffing`: if an unblamed homeless NPC is within `105 px`, `triggerScapegoat` runs, suspicion drops, `smell *= 0.4`, and `blameGrace = 2.4` s (`1.4` s for loud).
+- Scapegoat also absorbs **smell** when `sniffing`: if an unblamed homeless NPC is within `135 px`, `triggerScapegoat` runs, suspicion drops, `smell *= 0.4`, and `blameGrace = 2.4` s (`1.4` s for loud).
 - **Scapegoat effect:** `+500` score, `SÜNDENBOCK +500` popup, `0.6 s` comic slow-mo (`blameSlow`), bystander shout balloon + pointing pose, homeless NPC witty comeback + hurries away (`n.blamed = true`). Repeating within `4.5 s` after a blame triggers the special caught line `"HEAST, DER IS SCHO WEG... DU WOARST DES!"`.
 
 ### 5.5 Being smelled (both modes)
-- `game.sniffing` = `player.smell > G.SMELL_MIN (0.12)` and some non-homeless NPC has `G.dist(n.x, n.y, G.ZONE.x, G.ZONE.y) < player.smellR`.
+- `game.sniffing` = `player.smell > G.SMELL_MIN (0.12)` and some non-homeless NPC has `|n.x − G.ZONE.x| < player.smellR`.
 - While sniffing (and not absorbed by scapegoat/`blameGrace`): `suspicion += (smell − 0.05) · 1.2 · dt`.
 - Otherwise: `suspicion −= 0.25 · dt`. The value is clamped to 0..1.
 - `suspicion ≥ 1` → `lose(player.smellSource === 'silent' ? 'silent' : 'smell')`.
 - NPCs in the cloud get `sick = 1.2` (green face). Waiting NPCs leave faster (`waitT −= 2·dt`),
-  and walking ones hurry (×1.55).
+  and walking ones hurry (×1.6).
 - **Remarks** (`G.Dialog`, comic balloons above speakers):
   - Each NPC remarks at most once (`n.remarked`). Up to 3 balloons may be open simultaneously, with typewriter effect + `G.Audio.blip(pitch)` and anti-overlap layout.
-  - Global cooldown of 2.6 s. A remark balloon lives 2.5 s. Not shown during blame cooldown or when a `final` shout balloon is up.
+  - Global cooldown of 2.5 s. A remark balloon lives 2.4 s. Not shown during blame cooldown or when a `final` shout balloon is up.
   - `smell < 0.45` → **whisper** balloon (dashed border), mild dialect/Neukölln line.
   - `smell ≥ 0.45` → **speech** balloon, orange warning text.
   - High pressure (> 78%) triggers an occasional **thought** balloon above the woman (`NUR NO A BISSL...`).
   - The final line on game over is a red **shout** balloon (jagged border) that never expires.
 
 ### 5.6 Trains (`scene.js Trains`)
-- Two tracks: `track = 1` (upper S41/S42 Ring) and `track = 2` (lower S45/S46/S47).
-- States: `idle → announce (1.8 s, chime, DB display blinking line / ZUGDURCHFAHRT!) → passing → idle`.
+- States: `idle → announce (1.8 s, chime, DB display blinking `VORSICHT! ZUGDURCHFAHRT!` / line) → passing → idle`.
 - `covering` = `passing || echo > 0`. `echo` is a 0.4 s grace period after the train leaves.
   In this window the zone shows `ending` ("GLEI AUS!").
-- Cars: 4 (level < 4), 3 (level 4–6), 2 (level ≥ 7). `CAR_W = 360`.
+- Cars: 4 (level < 4), 3 (level 4–6), 2 (level ≥ 7). `CAR_W = 400`.
   Speed `640 + min(level,10)·30` px/s.
 - Idle interval: `rand(6.5, 10.5) + min(level·0.5, 4)` s.
 
 ### 5.7 Crowd (`crowd.js params(level)`)
 | Param | Formula |
 |---|---|
-| spawn interval | `max(1.25, 3.8 − 0.38·level)` × rand(0.7, 1.3) |
-| max NPCs | `min(8, 3 + floor((level+1)/2))` |
-| stop chance | `min(0.82, 0.46 + 0.06·level)`. 62 % of stoppers stop **inside** the 2D zone ring |
-| wait time | `rand(2.3 + 0.22·level, 4.8 + 0.44·level)` |
+| spawn interval | `max(1.5, 4.6 − 0.4·level)` × rand(0.7, 1.3) |
+| max NPCs | `min(6, 2 + floor(level/2))` |
+| stop chance | `min(0.75, 0.35 + 0.06·level)`. 60 % of stoppers stop **inside** the zone ring (`55..150` from `G.ZONE.x`) |
+| wait time | `rand(2.2 + 0.2·level, 4.5 + 0.45·level)` |
 
-NPC cast: Berlin young street styles (`TECHNO`, `SPORTY`, `WAVE`, `STYLER`, `PUNK`, `SARA`, `SKATER`), elderly (~32% of normal spawns: 60% Austrian `OMA`, 40% conservative Muslim Neukölln residents `TEYZE` & `AMCA`), and homeless `SANDLER` (at most 1 at a time, ~11%+2.5%/level chance after 12s initial cooldown, with Pfandflaschen trolley + 55% chance of dog). ~28% of normal spawns enter/exit via the central escalator.
+NPC cast: Berlin young street styles (`TECHNO`, `SPORTY`, `WAVE`, `STYLER`, `PUNK`, `SARA`, `SKATER`), elderly (~32% of normal spawns: 60% Austrian `OMA`, 40% conservative Muslim Neukölln residents `TEYZE` & `AMCA`), and homeless `SANDLER` (at most 1 at a time, ~10%+2.5%/level chance after 15s initial cooldown, with Pfandflaschen trolley + 55% chance of dog). ~25% of normal spawns enter from the escalator/stairs (`G.ESCALATOR_X = 752`).
 
 ### 5.8 Scoring and levels
 - `score += amt · points · combo · (train ? 2 : 1)`. A train shows "ZUGLÄRM X2" once per train.
@@ -253,13 +252,13 @@ face after losing). Above 0.85 pressure, white steam puffs come out of her head.
 
 Averages over 15–25 games each. The values have high variance (±5 s).
 
-| Bot | Strategy | Result (current v2 tuning) |
+| Bot | Strategy | Result (current v2 side-view tuning) |
 |---|---|---|
-| `silent-spam` | holds silent all the time | ~12.1 s, reason `silent` |
-| `smart-loud` | loud only when nobody is near or a train passes | ~75.9 s (level 3.5), dies by `burst` |
-| `smart+silent` | smart-loud, silent as an emergency | ~70.0 s (level 3.3) |
-| `silent-smart` | silent when nobody is within ~250 px, loud on trains | ~42.7 s (level 2.2) |
-| `scapegoat` | smart-loud + actively triggers homeless scapegoat | ~80.6 s (level 3.7, score ~16.9k) |
+| `silent-spam` | holds silent all the time | ~14.6 s, reason `silent` |
+| `smart-loud` | loud only when nobody is near or a train passes | ~74.7 s (level 3.5), dies by `burst` |
+| `smart+silent` | smart-loud, silent as an emergency | ~66.9 s (level 3.2) |
+| `silent-smart` | silent when nobody is within ~300 px, loud on trains | ~56.7 s (level 2.8) |
+| `scapegoat` | smart-loud + actively triggers homeless scapegoat | ~79.3 s (level 3.7, score ~15.7k) |
 
 Targets when re-tuning:
 - holding a button blindly must die in under ~15 s;
@@ -349,7 +348,8 @@ when a child farts).
 ---
 
 ## 10. Conventions and gotchas
-- All coordinates are logical 960×540. World pixel art should snap to multiples of `G.PIX = 2`.
+- All coordinates are logical 960×540; world canvas is 640×360 (`G.PIX = 1.5`).
+- Regenerate PNG sprite sheets (`assets/sprites/*.png`) and `js/sprite_atlas.js` via `node tools/build_assets.js` after editing `tools/build_assets.js`.
 - Pixel-font scale 2 or 3 in the world means scale ≥ 3 for readability. Graffiti at scale 2
   looked garbled.
 - Do not add external resources. Keep `file://` compatibility (no `fetch` of local files, no ES
@@ -366,7 +366,7 @@ when a child farts).
 
 ## 11. Ideas / backlog
 
-All v2 features from **`FUTURE_FEATURES.md`** (480×270 craftpix-like palette-indexed sprites, 3/4 top-down Neukölln island platform with two tracks & escalator, Berlin street style + Neukölln immigrant elders, homeless scapegoat mechanic, and comic-style speech balloons with typewriter & blip audio) are implemented.
+All v2 features from **`FUTURE_FEATURES.md`** (480×270 craftpix-like sprites, front-facing Berlin street style protagonist, detailed side-view NPCs & Neukölln immigrant elders, detailed wide-perspective side-view S-Bahn & wooden canopy station, homeless scapegoat mechanic, and comic-style speech balloons with typewriter & blip audio) are implemented with the flat side-view theatre-stage camera.
 
 Smaller remaining ideas:
 - Real-device test pass (iOS audio unlock, vibration, fullscreen behaviour).

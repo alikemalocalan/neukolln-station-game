@@ -26,13 +26,7 @@ function run(name, bot, games) {
   console.log(name.padEnd(12), 'time', avg('time'), 's | score', avg('score'), '| level', avg('level'), '|', JSON.stringify(reasons));
 }
 const Z = () => G.ZONE;
-const dist = n => G.dist(n.x, n.y, Z().x, Z().y);
-const danger = g => g.crowd.list.some(n => {
-  if (n.kind === 'homeless') return false;
-  const d = dist(n);
-  const approaching = (Z().x - n.x) * (n.tx - n.x) + (Z().y - n.y) * (n.ty - n.y) > 0;
-  return d < Z().r + 22 + (n.state !== 'wait' && approaching ? 48 : 0);
-});
+const danger = g => g.crowd.list.some(n => n.kind !== 'homeless' && Math.abs(n.x - Z().x) < Z().r + 25 + (n.state === 'walk' && Math.sign(Z().x - n.x) === n.dir ? 70 : 0));
 const smartLoud = g => {
   const p = g.player, tr = g.trains;
   if (tr.covering && (tr.state === 'passing' || !g.crowd.anyNear())) return p.pressure > 0.02 ? 'loud' : null;
@@ -53,7 +47,7 @@ run('smart+silent', g => {
 run('silent-smart', g => {
   const p = g.player, tr = g.trains;
   if (tr.covering) return p.pressure > 0.02 ? 'loud' : null;
-  const far = !g.crowd.list.some(n => n.kind !== 'homeless' && dist(n) < 250);
+  const far = !g.crowd.list.some(n => n.kind !== 'homeless' && Math.abs(n.x - Z().x) < 300 + (n.state === 'walk' && Math.sign(Z().x - n.x) === n.dir ? 80 : 0));
   if (far && (p.pressure > 0.3 || (p.releasing && p.pressure > 0.05))) return 'silent';
   if (p.pressure > 0.9 && !danger(g)) return 'loud';
   return null;

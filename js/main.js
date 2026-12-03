@@ -55,7 +55,7 @@
     const w = app.clientWidth, h = app.clientHeight;
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const sFit = Math.min(w / G.W, h / G.H);
-    const worldW = G.W / G.PIX;
+    const worldW = G.WORLD_W || (G.W / G.PIX);
     const devPerPx = (sFit * G.W * dpr) / worldW;
     const n = Math.floor(devPerPx);
     // ganzzahlig, wenn dabei höchstens 15 % Fläche verloren gehen

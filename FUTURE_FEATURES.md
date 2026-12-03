@@ -297,7 +297,7 @@ All decisions were made by the user on 2026-12-03. **None is open.** The feature
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | Perspective | **B: 3/4 top-down** island platform, two tracks, 2D movement |
+| 1 | Perspective | **A: Flat side view (theatre-stage camera)** with front-facing protagonist at `x=480` on `G.FLOOR_Y`, detailed 480×270 sprites (user updated on 2026-12-03) |
 | 2 | Scapegoat scope | The homeless person absorbs **both loud and silent** farts, **once** per homeless NPC |
 | 3 | Dialogue | **Comic-book balloons directly above the speaker** (no bottom dialogue box) |
 | 4 | Elderly immigrant lines | Austrian dialect **mixed with Turkish/Arabic exclamations**, like the Turkish and Arab immigrants of Neukölln |

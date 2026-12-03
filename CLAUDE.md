@@ -4,7 +4,7 @@ Browser pixel-art game **SCHAS-ALARM** (HTML5 Canvas + vanilla JS, no build, no 
 **Read `PLAN.md` first.** It is the full design and technical reference: rules, constants,
 file map, text inventory and test workflow.
 
-v2 features from `FUTURE_FEATURES.md` are implemented (480×270 `G.PIX=2`, 3/4 top-down island platform, `js/sprites.js`, `js/dialog.js`, Neukölln residents, homeless scapegoat).
+v2 Hi-Bit pixel art is implemented: 640×360 internal world (`G.PIX=1.5`), flat side-view theatre-stage camera with front-facing protagonist, per-character PNG sprite sheets in `assets/sprites/` packed into `js/sprite_atlas.js` via `node tools/build_assets.js`, `js/dialog.js`, Neukölln residents, homeless scapegoat.
 
 ## Must-follow conventions
 - Reply to the user in **Turkish**.

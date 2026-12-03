@@ -1,25 +1,21 @@
-/* Spielzustand, 2D-Regeln, Sündenbock-Mechanik, Punkte, Level und 3/4-Rendering */
+/* Spielzustand, 1D-Seitenansicht-Regeln, Sündenbock-Mechanik, Punkte, Level, Rendering */
 (function () {
   'use strict';
   const G = window.G;
   const BEST_KEY = 'pupsAlarm.best';
-  const LEVEL_TIME = 25; // Sekunden pro Level
+  const LEVEL_TIME = 25;
   const LEVEL_SUBS = ['MEHR LEIT!', 'STOSSZEIT, OIDA!', 'WENIGA ZÜG!', 'BUMMVOLL!', 'NA SERVAS!'];
   const SMELL_MIN = G.SMELL_MIN;
 
   class Game {
-    /**
-     * @param {CanvasRenderingContext2D} ctx  Haupt-Canvas (UI-Ebene)
-     * @param {{onGameOver?: Function}} hooks
-     */
     constructor(ctx, hooks) {
       this.ctx = ctx;
       this.hooks = hooks || {};
 
-      // Pixel-Welt 480×270 (G.PIX=2) → ohne Glättung hochskaliert
+      // Hi-Bit Pixel-Welt 640×360 → ohne Glättung hochskaliert
       this.world = document.createElement('canvas');
-      this.world.width = G.W / G.PIX;
-      this.world.height = G.H / G.PIX;
+      this.world.width = G.WORLD_W || Math.round(G.W / G.PIX);
+      this.world.height = G.WORLD_H || Math.round(G.H / G.PIX);
       this.wctx = this.world.getContext('2d');
 
       this.station = new G.Station();
@@ -27,7 +23,7 @@
       this.player = new G.Player();
       this.fx = new G.Particles();
       this.best = parseInt(G.storage.get(BEST_KEY, '0'), 10) || 0;
-      this.state = 'menu'; // menu | playing | paused | caught | over
+      this.state = 'menu';
       this.clock = 0;
       this.reset();
     }
@@ -58,7 +54,6 @@
       return this.station.trains;
     }
 
-    /** 'train' | 'ending' | 'announce' | 'sniff' | 'near' | 'free' */
     get zoneState() {
       if (this.trains.covering) return this.trains.state === 'passing' ? 'train' : 'ending';
       if (this.sniffing) return 'sniff';
@@ -92,18 +87,16 @@
       this.shakeAmt = Math.max(this.shakeAmt, a);
     }
 
-    /** Solange gepupst wird (mode: 'loud' | 'silent') */
     onRelease(amt, combo, mode, points) {
       const train = this.trains.covering;
       this.score += amt * points * combo * (train ? 2 : 1);
       if (train && !this.trainBonusShown) {
         this.trainBonusShown = true;
-        this.fx.text(G.ZONE.x, G.ZONE.y - 112, 'ZUGLÄRM X2', { color: '#5fd0ff', size: 30 });
+        this.fx.text(G.ZONE.x, G.FLOOR_Y - 260, 'ZUGLÄRM X2', { color: '#5fd0ff', size: 32 });
         G.Audio.brave();
       }
     }
 
-    /** Sündenbock-Ereignis: Sandler übernimmt die Schuld (+500, kurze Zeitlupe) */
     triggerScapegoat(sandler, fromSmell) {
       this.score += 500;
       this.blameSlow = 0.6;
@@ -113,11 +106,10 @@
         this.player.smell *= 0.4;
       }
       this.crowd.triggerScapegoat(sandler, this.time, false);
-      this.fx.text(sandler.x + 28, sandler.y - 54, 'SÜNDENBOCK +500', { color: '#ffd23f', size: 22, life: 1.5 });
+      this.fx.text(sandler.x + 24, G.FLOOR_Y - 140, 'SÜNDENBOCK +500', { color: '#ffd23f', size: 24, life: 1.5 });
       G.Audio.blame();
     }
 
-    /** Riecht grad wer was? */
     get sniffing() {
       const p = this.player;
       return p.smell > SMELL_MIN && this.crowd.anyInSmell(p.smellR);
@@ -134,18 +126,18 @@
 
       if (reason === 'burst') {
         G.Audio.burst();
-        this.shake(20);
+        this.shake(24);
         this.flash = 0.6;
         for (let i = 0; i < 70; i++) {
-          this.fx.puff(G.ZONE.x + G.rand(-30, 30), G.ZONE.y - G.rand(18, 42), {
-            vx: G.rand(-380, 380), vy: G.rand(-320, -30), r: G.rand(14, 28),
-            grow: G.rand(45, 95), life: G.rand(1.4, 2.5), alpha: 0.7,
+          this.fx.puff(G.ZONE.x + G.rand(-40, 40), G.FLOOR_Y - G.rand(80, 130), {
+            vx: G.rand(-420, 420), vy: G.rand(-380, -40), r: G.rand(16, 32),
+            grow: G.rand(50, 110), life: G.rand(1.4, 2.6), alpha: 0.7,
           });
         }
-        this.fx.text(G.ZONE.x, G.ZONE.y - 100, 'BOOOM!', { color: '#c6f06b', size: 58, vy: -20, life: 1.8 });
+        this.fx.text(G.ZONE.x, 180, 'BOOOM!', { color: '#c6f06b', size: 64, vy: -20, life: 1.8 });
       } else {
         G.Audio.caught();
-        this.shake(8);
+        this.shake(10);
         this.flash = 1;
       }
       G.vibrate(reason === 'burst' ? [80, 40, 200] : 250);
@@ -206,7 +198,6 @@
           return;
       }
 
-      // --- playing ---
       this.time += dt;
       this.blameGrace = Math.max(0, this.blameGrace - dt);
 
@@ -221,14 +212,13 @@
       const wasPassing = this.trains.covering;
       this.trains.update(dt, this.level, false);
       if (!this.trains.covering && wasPassing) this.trainBonusShown = false;
-      if (this.trains.covering) this.shake(2);
+      if (this.trains.covering) this.shake(2.5);
 
       this.crowd.update(dt, this.level, this.player.smell, this.player.smellR, false, this.time);
       this.player.update(dt, input, this);
       if (this.state !== 'playing') return;
 
       const near = this.crowd.anyNear();
-      // Lauter Schas im Kreis ohne Zug → Sündenbock prüfen, sonst dawischt
       if (this.player.loud && near && !this.trains.covering) {
         if (this.blameGrace <= 0) {
           const sg = this.crowd.scapegoat();
@@ -241,7 +231,6 @@
         }
       }
 
-      // Gstank in der Duftwolke → Sündenbock prüfen, sonst Verdacht steigern
       if (this.sniffing) {
         if (this.blameGrace <= 0) {
           const sg = this.crowd.scapegoat();
@@ -262,8 +251,8 @@
       const c = this.ctx, w = this.wctx, p = this.player;
       const snap = (v) => Math.round(v / G.PIX) * G.PIX;
 
-      /* ---- 1) Pixel-Welt (480×270) ---- */
-      w.setTransform(1 / G.PIX, 0, 0, 1 / G.PIX, 0, 0);
+      /* ---- 1) Hi-Bit Pixel-Welt (640×360) ---- */
+      w.setTransform(this.world.width / G.W, 0, 0, this.world.height / G.H, 0, 0);
       w.imageSmoothingEnabled = false;
       w.fillStyle = '#1b1d2a';
       w.fillRect(0, 0, G.W, G.H);
@@ -274,49 +263,21 @@
         oy = snap(G.rand(-1, 1) * this.shakeAmt);
       }
       w.translate(ox, oy);
-
-      // Hintergrund, Gleis 1, Bahnsteigboden, Gleis 2
       w.drawImage(this.station.bg, 0, 0, G.W, G.H);
-      // Züge auf Gleis 1 (hinter Bahnsteig & Dach)
-      this.trains.drawTrack(w, 1);
-      // Rolltreppe & Lichtflimmern
-      this.station.drawEscalator(w, this.clock);
+      this.trains.draw(w);
+      w.drawImage(this.station.fg, 0, 0, G.W, G.H);
+      this.station.drawClockHands(w, this.clock);
       this.station.drawTrainFlicker(w, this.clock);
-
-      // Hörweite-Kreis & Duftwolke auf dem Boden
       if (this.state !== 'menu') this.station.drawZone(w, this.zoneState, this.clock);
       if (p.smell > 0.05 && p.smellR > 0) this.station.drawSmell(w, p.smellR, p.smell, this.clock);
-
-      // Y-Sortierung aller Figuren und Bahnsteig-Props
-      const drawables = this.crowd.collectDrawables(this.clock);
-      drawables.push({
-        y: p.y,
-        draw: (ctx) => p.draw(ctx, this.clock, this.trains.covering),
-      });
-      for (const pr of this.station.props) {
-        drawables.push({
-          y: pr.y,
-          draw: (ctx) => G.Sprites.draw(ctx, pr.spr, pr.x, pr.y, { scale: G.PIX }),
-        });
-      }
-      drawables.sort((a, b) => a.y - b.y);
-      for (const d of drawables) d.draw(w);
-
+      this.crowd.draw(w, this.clock);
       this.fx.drawPuffs(w);
-
-      // Holzdach + Bahnhofsschild + DB-Anzeiger + Uhr
-      w.drawImage(this.station.canopy, 0, 0, G.W, G.H);
-      this.station.drawClockHands(w, this.clock);
-
-      // Züge auf Gleis 2 (im Vordergrund vor dem Bahnsteig)
-      this.trains.drawTrack(w, 2);
-
+      p.draw(w, this.clock, this.trains.covering);
       if (p.smell > 0.01) {
         w.fillStyle = 'rgba(140,190,60,' + (p.smell * 0.14).toFixed(3) + ')';
         w.fillRect(-40, -40, G.W + 80, G.H + 80);
       }
       w.restore();
-
       if (this.flash > 0) {
         w.fillStyle = this.loseReason === 'burst'
           ? 'rgba(255,240,200,' + (this.flash * 0.6).toFixed(3) + ')'

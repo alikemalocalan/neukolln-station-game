@@ -9,7 +9,7 @@ Neukölln peronunda bekleyen kadın gazını çıkarmak zorunda:
   Tren yokken alternatif. Bulutun içindekiler kokladıkça şüphe dolar.
 - **Tren geçerken** ikisi de serbest, koku neredeyse hiç oluşmaz, puan ×2.
 - **Sandler (Sündenbock):** Yakında şişe toplayan evsiz amca varsa sesli ya da sessiz bir kaçamak bir defalığına ona yıkılır (**SÜNDENBOCK +500**).
-- 3/4 üstten görünüm S-Bahnhof Neukölln peronu: çift hat (S41/S42 ve S45/S46/S47), orta yürüyen merdiven, çizgi roman tarzı konuşma balonları ve Neukölln sakinleri.
+- Tiyatro sahnesi gibi yan görünüm S-Bahnhof Neukölln peronu: önden görünen Berlin sokak stili ana karakter, detaylı yan görünüm yolcular (Berlin sokak stilleri ve Neukölln sakinleri), çizgi roman konuşma balonları ve geniş perspektifli S-Bahn.
 - Hafif koku alanlar Avusturyalı nine ve annelerin çocuğa dediklerini söyler („Pfui Gacki!",
   „Wos ka Miet' zoit, muass ausse!"). Koku artınca uyarırlar, şüphe %100 olunca oyun biter.
 

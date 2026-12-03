@@ -1,50 +1,43 @@
-/* Leute auf dem Bahnsteig (3/4-Draufsicht, 2D-Bewegung):
- * Berliner Street-Style, Neuköllner Nachbarn (inkl. 40 % muslimische Ältere),
- * obdachloser Flaschensammler („Sandler“) als Sündenbock + optionaler Hund. */
+/* Leute auf dem Bahnsteig (Seitenansicht entlang G.FLOOR_Y, Hi-Bit PNG Sprite Sheets):
+ * Berliner Street-Style, Neuköllner Nachbarn (40 % muslimische Ältere),
+ * obdachloser Flaschensammler („Sandler“) als Sündenbock + Hund. */
 (function () {
   'use strict';
   const G = window.G;
 
   const SMELL_MIN = (G.SMELL_MIN = 0.12);
-  const SCAPEGOAT_R = 105; // ~100 px Sündenbock-Reichweite
+  const SCAPEGOAT_R = 135;
 
-  /* ---------- Charakter-Vorlagen ---------- */
   const YOUNG_TYPES = [
-    { role: 'techno', label: 'TECHNO', group: 'young', pitch: 380, headwear: 'bucket', hair: '#1d1c22', acc: '#2b2b34', top: '#1e1e24', bottom: '#23252c', skin: '#f1c27d', bag: true, charm: '#2ec4b6' },
-    { role: 'sporty', label: 'SPORTY', group: 'young', pitch: 440, headwear: 'cap', hair: '#241a14', acc: '#2d6cdf', top: '#e65c4f', bottom: '#2b3240', skin: '#c68642', bag: true, item: 'phone' },
-    { role: 'wave', label: 'WAVE', group: 'young', pitch: 410, headwear: 'short', hair: '#5a3a28', acc: '#a8324a', top: '#6d727d', bottom: '#2e313b', skin: '#ffdbac', coat: true, coatCol: '#8a8e99', scarf: true, tie: true },
-    { role: 'styler', label: 'STYLER', group: 'young', pitch: 470, headwear: 'bob', hair: '#3b241d', acc: '#ff7aa2', top: '#3c3445', bottom: '#262b38', skin: '#e0ac69', jorts: true, tie: true, glasses: true, bag: true, charm: '#ff7aa2' },
-    { role: 'punk', label: 'PUNK', group: 'young', pitch: 350, headwear: 'mohawk', hair: '#1c1b20', acc: '#ff4fa3', top: '#242329', bottom: '#343640', skin: '#ffdbac', item: 'bottle' },
-    { role: 'sara', label: 'SARA', group: 'young', pitch: 520, headwear: 'bob', hair: '#4a2b1d', acc: '#ffbf00', top: '#e85d75', bottom: '#2f5d8a', skin: '#f1c27d', dress: true, item: 'tote' },
-    { role: 'skater', label: 'SKATER', group: 'young', pitch: 455, headwear: 'cap', hair: '#221c18', acc: '#e74c3c', top: '#f4a259', bottom: '#3b5ba5', skin: '#8d5524', item: 'skate' },
+    { sheet: 'npc_techno', role: 'techno', label: 'TECHNO', group: 'young', pitch: 380 },
+    { sheet: 'npc_sporty', role: 'sporty', label: 'SPORTY', group: 'young', pitch: 440 },
+    { sheet: 'npc_wave', role: 'wave', label: 'WAVE', group: 'young', pitch: 410 },
+    { sheet: 'npc_styler', role: 'styler', label: 'STYLER', group: 'young', pitch: 470 },
+    { sheet: 'npc_punk', role: 'punk', label: 'PUNK', group: 'young', pitch: 350 },
+    { sheet: 'npc_sara', role: 'sara', label: 'SARA', group: 'young', pitch: 520 },
+    { sheet: 'npc_skater', role: 'skater', label: 'SKATER', group: 'young', pitch: 455 },
   ];
 
-  // Österreichische Oma (60 % der Älteren)
   const OMA_TYPE = {
-    role: 'oma', label: 'OMA', group: 'elder_austrian', pitch: 540,
-    headwear: 'bun', hair: '#d8d8de', acc: '#8e6bbf', top: '#7d5ba6', bottom: '#4d3e66',
-    skin: '#f2cbb0', coat: true, coatCol: '#8a68b3', trolley: 'oma', trolleyCol: '#3867b5', slow: true,
+    sheet: 'npc_oma', role: 'oma', label: 'OMA', group: 'elder_austrian', pitch: 540,
+    trolleyIdx: 1, slow: true,
   };
 
   // Konservative muslimische Nachbarn aus Neukölln (40 % der Älteren)
   const TEYZE_TYPES = [
-    { role: 'teyze', label: 'TEYZE', group: 'elder_immigrant', pitch: 510, headwear: 'hijab', acc: '#b89c78', top: '#857766', bottom: '#473e34', skin: '#e6b894', coat: true, coatCol: '#918270', item: 'marketBag', slow: true },
-    { role: 'teyze', label: 'TEYZE', group: 'elder_immigrant', pitch: 500, headwear: 'hijab', acc: '#6f3654', top: '#2b3d63', bottom: '#222b42', skin: '#dda882', coat: true, coatCol: '#324670', trolley: 'oma', trolleyCol: '#7b3a59', slow: true },
+    { sheet: 'npc_teyze1', role: 'teyze', label: 'TEYZE', group: 'elder_immigrant', pitch: 510, slow: true },
+    { sheet: 'npc_teyze2', role: 'teyze', label: 'TEYZE', group: 'elder_immigrant', pitch: 500, trolleyIdx: 2, slow: true },
   ];
   const AMCA_TYPES = [
-    { role: 'amca', label: 'AMCA', group: 'elder_immigrant', pitch: 310, headwear: 'takke', hair: '#c8ccd4', acc: '#f4f4f0', top: '#4a5568', bottom: '#2c313d', skin: '#deb089', beard: true, coat: true, coatCol: '#59657a', item: 'tesbih', slow: true, preferBench: true },
-    { role: 'amca', label: 'AMCA', group: 'elder_immigrant', pitch: 295, headwear: 'flatcap', hair: '#b8bdc7', acc: '#4f463d', top: '#5a4a3f', bottom: '#33302c', skin: '#d8a57d', beard: true, coat: true, coatCol: '#69584c', item: 'cane', slow: true, preferBench: true },
+    { sheet: 'npc_amca1', role: 'amca', label: 'AMCA', group: 'elder_immigrant', pitch: 310, slow: true },
+    { sheet: 'npc_amca2', role: 'amca', label: 'AMCA', group: 'elder_immigrant', pitch: 295, slow: true },
   ];
 
-  // Obdachloser Flaschensammler („Sandler“)
   const HOMELESS_TYPE = {
-    kind: 'homeless', role: 'sandler', label: 'SANDLER', group: 'homeless', pitch: 270,
-    headwear: 'beanie', hair: '#735842', acc: '#8c5332', top: '#4e5948', bottom: '#383d3a',
-    skin: '#d9a47e', beard: true, coat: true, coatCol: '#5b6654', sleepingBag: true,
-    trolley: 'pfand', slow: true,
+    sheet: 'npc_sandler', kind: 'homeless', role: 'sandler', label: 'SANDLER', group: 'homeless', pitch: 270,
+    trolleyIdx: 0, slow: true,
   };
 
-  /* ---------- Dialog-Texte (Wienerisch + Neuköllner Mischung, Option B) ---------- */
   const BUBBLES = {
     caught: ['OIDA!', 'HEAST, WOS WOA DES?!', 'GEH BITTE!', 'NA SERVAS!'],
     smell: ['PFUI TEIFE!', 'WER HOT DO GSCHASST?!', 'DES STINKT JO UR!', 'BAH, IS DES GRAUSIG!'],
@@ -98,10 +91,9 @@
 
   function pickArchetype(allowHomeless, level) {
     if (allowHomeless) {
-      const hChance = Math.min(0.26, 0.11 + level * 0.025);
+      const hChance = Math.min(0.24, 0.1 + level * 0.025);
       if (Math.random() < hChance) return HOMELESS_TYPE;
     }
-    // ~32 % Ältere: 60 % österreichische Oma, 40 % Neuköllner muslimische Ältere
     if (Math.random() < 0.32) {
       if (Math.random() < 0.4) {
         return Math.random() < 0.5 ? G.pick(TEYZE_TYPES) : G.pick(AMCA_TYPES);
@@ -111,11 +103,6 @@
     return G.pick(YOUNG_TYPES);
   }
 
-  function insideEscalator(x, y) {
-    const E = G.ESCALATOR;
-    return Math.abs(x - E.x) < E.w / 2 + 14 && Math.abs(y - E.y) < E.h / 2 + 12;
-  }
-
   class Crowd {
     constructor() {
       this.reset();
@@ -123,19 +110,19 @@
 
     reset() {
       this.list = [];
-      this.spawnT = 1.8;
-      this.homelessCd = 12;
+      this.spawnT = 2.2;
+      this.homelessCd = 18;
       this.remarkCd = 0;
       this.lastBlameAt = -99;
     }
 
     params(level) {
       return {
-        interval: Math.max(1.25, 3.8 - level * 0.38),
-        max: Math.min(8, 3 + Math.floor((level + 1) / 2)),
-        stopChance: Math.min(0.82, 0.46 + level * 0.06),
-        waitMin: 2.3 + level * 0.22,
-        waitMax: 4.8 + level * 0.44,
+        interval: Math.max(1.5, 4.6 - level * 0.4),
+        max: Math.min(6, 2 + Math.floor(level / 2)),
+        stopChance: Math.min(0.75, 0.35 + level * 0.06),
+        waitMin: 2.2 + level * 0.2,
+        waitMax: 4.5 + level * 0.45,
       };
     }
 
@@ -150,79 +137,38 @@
       const isHomeless = t.kind === 'homeless';
       if (isHomeless) this.homelessCd = 18;
 
-      // Startpunkt: linker/rechter Bahnsteigrand oder Rolltreppe (nur normale NPCs)
-      let x, y, dir, tx, ty;
-      const useEsc = !isHomeless && Math.random() < 0.28;
-      if (useEsc) {
-        const right = Math.random() < 0.5;
-        const ex = right ? G.ESCALATOR.rightExit : G.ESCALATOR.leftExit;
-        x = ex.x;
-        y = ex.y;
-        dir = right ? 1 : -1;
-      } else {
-        dir = Math.random() < 0.5 ? 1 : -1;
-        x = dir > 0 ? -42 : G.W + 42;
-        y = G.rand(G.PLATFORM.walkTop + 8, G.PLATFORM.walkBot - 6);
-      }
+      const useEsc = !isHomeless && Math.random() < 0.25;
+      const dir = useEsc ? (Math.random() < 0.65 ? -1 : 1) : (Math.random() < 0.5 ? 1 : -1);
+      const startX = useEsc ? G.ESCALATOR_X : (dir > 0 ? -60 : G.W + 60);
 
-      // Zielpunkt zum Stehenbleiben oder Durchgehen
-      let stopX = null, stopY = null;
+      let stopX = null;
       if (isHomeless || Math.random() < p.stopChance) {
         if (isHomeless && Math.random() < 0.55) {
-          const bin = G.pick(G.BINS);
-          stopX = bin.x + G.rand(-26, 26);
-          stopY = G.clamp(bin.y + G.rand(6, 22), G.PLATFORM.walkTop + 8, G.PLATFORM.walkBot - 6);
+          stopX = G.BIN_X + G.rand(-18, 18);
         } else if (isHomeless) {
-          const ang = G.rand(-Math.PI, Math.PI);
-          const dist = G.rand(48, SCAPEGOAT_R - 14);
-          stopX = G.ZONE.x + Math.cos(ang) * dist;
-          stopY = G.clamp(G.ZONE.y + Math.sin(ang) * dist, G.PLATFORM.walkTop + 8, G.PLATFORM.walkBot - 6);
-        } else if (t.preferBench && Math.random() < 0.45) {
-          const bn = G.pick(G.BENCHES);
-          stopX = bn.x + G.rand(-24, 24);
-          stopY = bn.y + 18;
-        } else if (Math.random() < 0.62) {
-          const ang = G.rand(0, Math.PI * 2);
-          const dist = G.rand(44, G.ZONE.r - 12);
-          stopX = G.ZONE.x + Math.cos(ang) * dist;
-          stopY = G.clamp(G.ZONE.y + Math.sin(ang) * dist, G.PLATFORM.walkTop + 8, G.PLATFORM.walkBot - 6);
+          const side = Math.random() < 0.5 ? -1 : 1;
+          stopX = G.ZONE.x + side * G.rand(55, SCAPEGOAT_R - 18);
+        } else if (Math.random() < 0.6) {
+          const side = Math.random() < 0.5 ? -1 : 1;
+          stopX = G.ZONE.x + side * G.rand(55, G.ZONE.r - 15);
         } else {
-          stopX = G.rand(120, 840);
-          stopY = G.rand(G.PLATFORM.walkTop + 8, G.PLATFORM.walkBot - 6);
+          stopX = G.rand(130, 830);
         }
-        if (insideEscalator(stopX, stopY)) stopY = 248;
+        if ((dir > 0 && stopX < startX) || (dir < 0 && stopX > startX)) stopX = null;
       }
 
-      // Ausgang nach dem Warten (Rand oder Rolltreppe)
-      const exitEsc = !isHomeless && Math.random() < 0.25;
-      const exitRight = Math.random() < 0.5;
-      const exitTarget = exitEsc
-        ? (exitRight ? G.ESCALATOR.rightExit : G.ESCALATOR.leftExit)
-        : { x: (stopX !== null ? (Math.random() < 0.5 ? (dir > 0 ? G.W + 50 : -50) : (exitRight ? G.W + 50 : -50)) : (dir > 0 ? G.W + 50 : -50)), y: G.rand(G.PLATFORM.walkTop + 10, G.PLATFORM.walkBot - 8) };
-
-      if (stopX !== null) {
-        tx = stopX;
-        ty = stopY;
-      } else {
-        tx = exitTarget.x;
-        ty = exitTarget.y;
-      }
-
-      const id = t.role + '_' + (t.acc || '') + '_' + (t.coatCol || '');
       const hasDog = isHomeless && Math.random() < 0.55;
       const npc = Object.assign({}, t, {
-        spriteId: id,
-        x, y,
+        x: startX,
+        y: G.FLOOR_Y,
+        headH: 170,
         dir,
-        face: tx >= x ? 1 : -1,
-        speed: (isHomeless ? 34 : t.slow ? 40 : 58) + G.rand(0, 26),
+        face: dir,
+        speed: (isHomeless ? 36 : t.slow ? 40 : 58) + G.rand(0, 32),
         phase: Math.random() * 6,
         seed: Math.random() * 6,
-        state: 'walk', // walk | wait | exit
-        stopX, stopY,
-        tx, ty,
-        exitTarget,
-        exitEsc,
+        state: 'walk',
+        stopX,
         waitT: isHomeless ? G.rand(3.8, 6.2) : G.rand(p.waitMin, p.waitMax),
         sick: 0,
         look: null,
@@ -231,35 +177,31 @@
         blamed: false,
         remarked: false,
         hasDog,
-        dogX: x - dir * 24,
-        dogY: y + 6,
-        dogCol: G.pick(['#b8834a', '#5e4b3c', '#d4b483']),
+        dogX: startX - dir * 50,
       });
       this.list.push(npc);
       return npc;
     }
 
     isNear(n) {
-      return n.kind !== 'homeless' && G.dist(n.x, n.y, G.ZONE.x, G.ZONE.y) < G.ZONE.r;
+      return n.kind !== 'homeless' && Math.abs(n.x - G.ZONE.x) < G.ZONE.r;
     }
 
     anyNear() {
       return this.list.some((n) => this.isNear(n));
     }
 
-    /** Steht wer in der 2D-Duftwolke (Radius R)? */
     inSmell(n, R) {
-      return n.kind !== 'homeless' && G.dist(n.x, n.y, G.ZONE.x, G.ZONE.y) < R;
+      return n.kind !== 'homeless' && Math.abs(n.x - G.ZONE.x) < R;
     }
 
     anyInSmell(R) {
       return R > 0 && this.list.some((n) => this.inSmell(n, R));
     }
 
-    /** Berechtigter Sandler in der Nähe (~100 px) für den Sündenbock-Effekt */
     scapegoat() {
       for (const n of this.list) {
-        if (n.kind === 'homeless' && !n.blamed && G.dist(n.x, n.y, G.ZONE.x, G.ZONE.y) <= SCAPEGOAT_R) {
+        if (n.kind === 'homeless' && !n.blamed && Math.abs(n.x - G.ZONE.x) <= SCAPEGOAT_R) {
           return n;
         }
       }
@@ -270,7 +212,7 @@
       let best = null, d = Infinity;
       for (const n of this.list) {
         if (!includeHomeless && n.kind === 'homeless') continue;
-        const dd = G.dist(n.x, n.y, G.ZONE.x, G.ZONE.y);
+        const dd = Math.abs(n.x - G.ZONE.x);
         if (dd < d && n.x > 20 && n.x < G.W - 20) {
           d = dd;
           best = n;
@@ -279,21 +221,19 @@
       return best || (includeHomeless ? null : this.nearest(true));
     }
 
-    /** Sündenbock auslösen: Passant beschimpft Sandler, Sandler kontert & haut schneller ab */
     triggerScapegoat(sandler, timeNow, quiet) {
       sandler.blamed = true;
-      sandler.state = 'exit';
+      sandler.state = 'walk';
       sandler.stopX = null;
-      sandler.tx = sandler.x < G.ZONE.x ? -55 : G.W + 55;
-      sandler.ty = sandler.y;
-      sandler.speed = 92;
+      sandler.dir = sandler.x < G.ZONE.x ? -1 : 1;
+      sandler.face = sandler.dir;
+      sandler.speed = 96;
       this.lastBlameAt = timeNow;
 
-      // Nächsten Passanten als Ankläger wählen
       let accuser = null, bestD = Infinity;
       for (const n of this.list) {
         if (n === sandler || n.kind === 'homeless') continue;
-        const d = G.dist(n.x, n.y, sandler.x, sandler.y);
+        const d = Math.abs(n.x - sandler.x);
         if (d < bestD && n.x > 30 && n.x < G.W - 30) {
           bestD = d;
           accuser = n;
@@ -327,83 +267,49 @@
           n.pointT -= dt;
           if (n.pointT <= 0) n.pointTo = null;
         }
-
         if (n.look) {
           n.face = n.x < G.ZONE.x ? 1 : -1;
           continue;
         }
-
         if (!frozen && n.kind !== 'homeless' && smell > SMELL_MIN && this.inSmell(n, smellR)) {
           n.sick = 1.2;
           if (n.state === 'wait') n.waitT -= dt * 2;
           if (!n.remarked && this.remarkCd <= 0 && !G.Dialog.hasFinal() && !(gameTime - this.lastBlameAt < 2.2)) {
             n.remarked = true;
-            this.remarkCd = 2.6;
+            this.remarkCd = 2.5;
             const strong = smell >= 0.45;
             G.Dialog.say(n, strong ? pickWarnLine(n) : pickMildLine(n), {
               kind: strong ? 'speech' : 'whisper',
               color: strong ? '#d35400' : '#2b2b2b',
-              life: 2.5,
+              life: 2.4,
             });
           }
         }
-
-        if (n.state === 'walk' || n.state === 'exit') {
-          const hurry = n.blamed ? 1.5 : n.sick > 0 ? 1.55 : 1;
-          const dx = n.tx - n.x, dy = n.ty - n.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 3) {
-            const step = Math.min(dist, n.speed * hurry * dt);
-            let nx = n.x + (dx / dist) * step;
-            let ny = n.y + (dy / dist) * step;
-            // Rolltreppe umgehen, außer beim Verlassen dorthin
-            if (!n.exitEsc && insideEscalator(nx, ny)) {
-              ny = Math.max(240, ny + 26 * dt);
-            }
-            // Spielerin leicht umrunden
-            const pd = G.dist(nx, ny, G.ZONE.x, G.ZONE.y);
-            if (pd < 28 && pd > 0.1) {
-              ny += (ny >= G.ZONE.y ? 1 : -1) * 32 * dt;
-            }
-            n.x = nx;
-            n.y = G.clamp(ny, G.PLATFORM.walkTop, G.PLATFORM.walkBot);
-            if (Math.abs(dx) > 2) n.face = dx >= 0 ? 1 : -1;
-            n.phase += dt * n.speed * hurry * 0.14;
-          } else if (n.state === 'walk' && n.stopX !== null) {
+        if (n.state === 'walk') {
+          const hurry = n.blamed ? 1.55 : n.sick > 0 ? 1.6 : 1;
+          n.x += n.dir * n.speed * hurry * dt;
+          n.phase += dt * n.speed * hurry * 0.13;
+          if (n.stopX !== null && (n.dir > 0 ? n.x >= n.stopX : n.x <= n.stopX)) {
             n.state = 'wait';
             n.stopX = null;
-          } else {
-            // Am Ausgang angekommen → entfernen
-            this.list.splice(i, 1);
-            continue;
           }
-
-          if (n.x < -70 || n.x > G.W + 70) {
-            this.list.splice(i, 1);
-            continue;
-          }
+          if (n.x < -90 || n.x > G.W + 90) this.list.splice(i, 1);
         } else {
           n.waitT -= dt;
           n.phase = 0;
           if (Math.random() < dt * 0.4) n.face = -n.face;
           if (n.waitT <= 0) {
-            n.state = 'exit';
-            n.tx = n.exitTarget.x;
-            n.ty = n.exitTarget.y;
+            n.state = 'walk';
+            n.face = n.dir;
           }
         }
-
-        // Hund folgt dem Sandler
         if (n.hasDog) {
-          const goalX = n.x - n.face * 24;
-          const goalY = G.clamp(n.y + 6, G.PLATFORM.walkTop, G.PLATFORM.walkBot);
+          const goalX = n.x - n.face * 50;
           n.dogX += (goalX - n.dogX) * Math.min(1, dt * 4.5);
-          n.dogY += (goalY - n.dogY) * Math.min(1, dt * 4.5);
         }
       }
     }
 
-    /** Am Spielende: alle schauen sie an, der Nächste schreit */
     lookAll(reason, gameTime) {
       const faces = reason === 'smell' || reason === 'silent' ? ['sick'] : reason === 'burst' ? ['shock', 'laugh'] : ['shock', 'laugh', 'angry'];
       for (const n of this.list) n.look = G.pick(faces);
@@ -418,58 +324,45 @@
       }
     }
 
-    /** Einzeleinträge für Y-Sortierung mit Props & Spielerin sammeln */
-    collectDrawables(t) {
-      const out = [];
+    draw(ctx, t) {
       for (const n of this.list) {
         if (n.hasDog) {
-          out.push({
-            y: n.dogY,
-            draw: (ctx) => {
-              const walking = n.state !== 'wait' && !n.look;
-              const df = walking ? Math.floor(n.phase * 0.9) % 2 : 0;
-              ctx.fillStyle = 'rgba(0,0,0,0.22)';
-              G.ellipse(ctx, Math.round(n.dogX), Math.round(n.dogY + 1), 11, 4);
-              G.Sprites.draw(ctx, G.Sprites.getDogSprite(df, n.dogCol), Math.round(n.dogX), Math.round(n.dogY), {
-                flipX: n.face < 0, scale: G.PIX,
-              });
-            },
+          const walking = n.state === 'walk' && !n.look;
+          const df = walking ? 1 + (Math.floor(n.phase * 0.9) % 2) : 0;
+          ctx.fillStyle = 'rgba(22, 16, 32, 0.24)';
+          G.ellipse(ctx, Math.round(n.dogX), G.FLOOR_Y + 1, 16, 4);
+          G.Sprites.drawFrame(ctx, 'npc_dog', df, Math.round(n.dogX), G.FLOOR_Y, {
+            flipX: n.face < 0, scale: G.PIX,
           });
         }
-        out.push({
-          y: n.y,
-          draw: (ctx) => drawPerson(ctx, n, t),
-        });
+        drawPerson(ctx, n, t);
       }
-      return out;
     }
   }
 
   function drawPerson(ctx, n, t) {
-    const walking = (n.state === 'walk' || n.state === 'exit') && !n.look;
-    const frame = walking ? Math.floor(n.phase) % 4 : 0;
-    const breathe = !walking ? Math.round(Math.sin(t * 2 + n.seed)) * G.PIX * 0.5 : 0;
+    const walking = n.state === 'walk' && !n.look;
+    const frame = n.pointTo ? 5 : walking ? (1 + (Math.floor(n.phase) % 4)) : 0;
     const reaction = n.look || (n.sick > 0 ? 'sick' : null);
-    const x = Math.round(n.x), y = Math.round(n.y + breathe);
+    const x = Math.round(n.x);
 
     ctx.save();
-    // Bodenschatten
-    ctx.fillStyle = 'rgba(0,0,0,0.24)';
-    G.ellipse(ctx, x, Math.round(n.y + 1), 16, 5);
+    ctx.fillStyle = 'rgba(22, 16, 32, 0.25)';
+    G.ellipse(ctx, x, G.FLOOR_Y + 1, 24, 5);
 
-    // Einkaufswagen hinter oder neben der Figur
-    if (n.trolley) {
-      const tx = x + n.face * 22;
-      const sprT = G.Sprites.getTrolleySprite(n.trolley, n.trolleyCol);
-      G.Sprites.draw(ctx, sprT, tx, y + 2, { flipX: n.face < 0, scale: G.PIX });
+    if (n.trolleyIdx !== undefined) {
+      const tx = x + n.face * (n.trolleyIdx === 0 ? 40 : -30);
+      G.Sprites.drawFrame(ctx, 'trolleys', n.trolleyIdx, tx, G.FLOOR_Y, {
+        flipX: n.face < 0, scale: G.PIX,
+      });
     }
 
-    const spr = G.Sprites.getNpcSprite(n, frame, reaction);
-    G.Sprites.draw(ctx, spr, x, y, { flipX: n.face < 0, scale: G.PIX });
+    G.Sprites.drawFrame(ctx, n.sheet, frame, x, G.FLOOR_Y, {
+      flipX: n.face < 0, scale: G.PIX,
+    });
 
-    // Kleines Reaktions-Symbol über dem Kopf
     if (reaction) {
-      G.drawFace(ctx, reaction, x, y - 84, 10);
+      G.drawFace(ctx, reaction, x, G.FLOOR_Y - 174, 13);
     }
     ctx.restore();
   }

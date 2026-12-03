@@ -5,7 +5,9 @@
 
   G.W = 960; // mantıksal genişlik
   G.H = 540; // mantıksal yükseklik
-  G.PIX = 2; // 1 Welt-Pixel = 2 logische Pixel → Welt wird in 480×270 gerendert
+  G.WORLD_W = 640; // Hi-Bit iç dünya genişliği (16:9)
+  G.WORLD_H = 360; // Hi-Bit iç dünya yüksekliği
+  G.PIX = G.W / G.WORLD_W; // 1 Welt-Pixel = 1.5 logische Pixel (640×360 → 960×540)
 
   G.dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
@@ -50,6 +52,10 @@
   };
 
   function hexToRgb(h) {
+    if (h.startsWith('rgb')) {
+      const m = h.match(/\d+/g);
+      return m ? [+m[0], +m[1], +m[2]] : [0, 0, 0];
+    }
     h = h.replace('#', '');
     if (h.length === 3) h = h.split('').map((c) => c + c).join('');
     const n = parseInt(h, 16);

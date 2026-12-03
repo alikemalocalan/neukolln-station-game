@@ -57,7 +57,7 @@
       }
       const kind = o.kind || 'speech';
       const sc = kind === 'shout' && text.length <= 14 ? 3 : 2;
-      const lines = wrapLines(text, sc === 3 ? 13 : 20);
+      const lines = wrapLines(text, sc === 3 ? 13 : 25);
       const b = {
         speaker,
         text: String(text),
@@ -72,7 +72,7 @@
         t: 0,
         chars: kind === 'shout' ? String(text).length : 0,
         charAcc: 0,
-        rate: kind === 'whisper' ? 54 : 74,
+        rate: kind === 'whisper' ? 76 : 96,
         quiet: !!o.quiet,
       };
       if (kind === 'shout' && !b.quiet) G.Audio.blip(b.pitch * 1.25);
@@ -105,11 +105,12 @@
       const items = this.list.slice().sort((a, b) => a.speaker.y - b.speaker.y);
       const placed = [];
 
-      // Schutzboxen: Gesicht/Körper der Spielerin & HUD-Ecken
-      const playerFace = { x: G.ZONE.x - 34, y: G.ZONE.y - 98, w: 68, h: 98 };
+      // Schutzboxen: Gesicht/Körper der Spielerin, DB-Anzeiger & HUD-Ecken
+      const playerFace = { x: G.ZONE.x - 42, y: G.FLOOR_Y - 196, w: 84, h: 196 };
       const hudBoxes = [
         { x: 10, y: 10, w: 230, h: 78 },
         { x: G.W - 224, y: 10, w: 214, h: 78 },
+        { x: 314, y: 110, w: 332, h: 44 },
       ];
 
       for (const b of items) {
@@ -120,10 +121,10 @@
         const lineH = 7 * b.sc + 4;
         const w = Math.max(56, maxW + padX * 2);
         const h = b.lines.length * lineH - 4 + padY * 2;
-        const tagH = b.tag ? 16 : 0;
+        const tagH = b.tag ? 14 : 0;
 
         const sx = b.speaker.x;
-        const sy = b.speaker.y - 96;
+        const sy = b.speaker.y - (b.speaker.headH || 178);
         let x = Math.round(G.clamp(sx - w / 2, 12, G.W - w - 12));
         let y = Math.round(sy - h - 12);
 

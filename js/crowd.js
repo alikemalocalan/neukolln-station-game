@@ -16,6 +16,7 @@
     { sheet: 'npc_punk', role: 'punk', label: 'PUNK', group: 'young', pitch: 350 },
     { sheet: 'npc_sara', role: 'sara', label: 'SARA', group: 'young', pitch: 520 },
     { sheet: 'npc_skater', role: 'skater', label: 'SKATER', group: 'young', pitch: 455 },
+    { sheet: 'npc_rapper', role: 'rapper', label: 'RAPPER', group: 'young', pitch: 325, eatAnim: true },
   ];
 
   const OMA_TYPE = {
@@ -58,6 +59,30 @@
   const WARN_GENERAL = ['OIDA, WOS RIACHT DO SO?!', 'PFUI DEIXL!', 'HEAST, DO STINKT WOS!', 'NA GEH, DES IS JO GRAUSIG!'];
   const WARN_ELDER_IMM = ['ALLAH ALLAH, DES IS JO GRAUSIG!', 'HEAST, SCHÄM DI!'];
   const TECHNO_LINE = 'DES IS JA WIE IM BERGHAIN-KLO!';
+  const RAPPER_MILD = [
+    'EY BRUDER, WAS STINKT HIER SO?!',
+    'VALLA, MIR VERGEHT DER DÖNER!',
+    'HAYDA, NICHT BEIM ESSEN, LAN!',
+    'DIGGA, WAS FÜR EIN FILM IS DAS?!',
+    'ABOW, EINFACH BEIM DÖNER...',
+  ];
+  const RAPPER_WARN = [
+    'VALLA KRISE! MEIN DÖNER, BRUDER!',
+    'EY HABIBI, BIST DU DES WAHNSINNS?!',
+    'LAN, LUFT BLEIBT WEG! YUH BE!',
+  ];
+  const RAPPER_FINAL = [
+    'VALLA ERWISCHT! KOMPLETT EHRENLOS!',
+    'EY BRUDER, GEHT GAR NICHT, LAN!',
+  ];
+  const RAPPER_POINT_SMELL = [
+    'EY BRUDER, VALLA DER DA WAR DAS!',
+    'SAFE DER TYP MIT DEM WAGEN, LAN!',
+  ];
+  const RAPPER_POINT_TAUNT = [
+    'HAYDE BRUDER, SCHIEB AB!',
+    'ABOW, CHECKT MAL SEINEN WAGEN...',
+  ];
   const YOUNG_GRUMBLE = [
     'BAH, WOS RIACHT DO SO?!',
     'OIDA, PFUI!',
@@ -72,6 +97,24 @@
     'OIDA, DA HAWERER DO STINKT SCHO WIEDA!',
     'GEH, SCHLEICH DI!',
   ];
+  const POINT_ELDER_IMM = [
+    'TÖVBE TÖVBE, DES WOA SICHA ER!',
+    'ALLAH ALLAH, SCHAU DEN ON!',
+    'AYIP, YALLAH WEG MIT DEIM WAGAL!',
+  ];
+  const POINT_GENERAL = [
+    'DES WOA SICHA DA SANDLER!',
+    'SCHAU DEN ON, DA HAWERER WAR DES!',
+    'GEH, SCHLEICH DI MIT DEIM WAGAL!',
+  ];
+  const TAUNT_ELDER_IMM = [
+    'AYIP, KRAM NED IM MÜLL!',
+    'TÖVBE, SCHAU DEN HAWERER ON!',
+  ];
+  const TAUNT_GENERAL = [
+    'SCHLEICH DI MIT DEIM WAGAL!',
+    'GEH WEIDA, HAWERER!',
+  ];
   const HOMELESS_COMEBACK = [
     "I WOA'S NED, HEAST!",
     'DES WOA DE FESCHE DO!',
@@ -81,6 +124,7 @@
 
   function pickYoungGrumble(n) {
     if (n.role === 'techno' && Math.random() < 0.45) return TECHNO_LINE;
+    if (n.role === 'rapper') return G.pick(RAPPER_MILD);
     return G.pick(YOUNG_GRUMBLE);
   }
 
@@ -90,21 +134,29 @@
     return G.pick(MILD_GENERAL);
   }
 
+  function pickPointLine(n, hasSmell) {
+    if (n.role === 'rapper') return G.pick(hasSmell ? RAPPER_POINT_SMELL : RAPPER_POINT_TAUNT);
+    if (n.group === 'elder_immigrant') return G.pick(hasSmell ? POINT_ELDER_IMM : TAUNT_ELDER_IMM);
+    return G.pick(hasSmell ? POINT_GENERAL : TAUNT_GENERAL);
+  }
+
   function pickWarnLine(n) {
     if (n.group === 'elder_immigrant') return G.pick(WARN_ELDER_IMM);
     if (n.role === 'techno' && Math.random() < 0.35) return TECHNO_LINE;
+    if (n.role === 'rapper') return G.pick(RAPPER_WARN);
     return G.pick(WARN_GENERAL);
   }
 
   function pickFinalLine(n, reason, recentBlame) {
     if (recentBlame && (reason === 'caught' || reason === 'smell' || reason === 'silent')) return REPEAT_CAUGHT;
     if (n.group === 'elder_immigrant' && reason !== 'burst') return G.pick(WARN_ELDER_IMM);
+    if (n.role === 'rapper' && reason !== 'burst') return G.pick(RAPPER_FINAL);
     return G.pick(BUBBLES[reason] || BUBBLES.caught);
   }
 
   function pickArchetype(allowHomeless, level) {
     if (allowHomeless) {
-      const hChance = Math.min(0.24, 0.1 + level * 0.025);
+      const hChance = Math.min(0.28, 0.14 + level * 0.025);
       if (Math.random() < hChance) return HOMELESS_TYPE;
     }
     if (Math.random() < 0.32) {
@@ -124,8 +176,10 @@
     reset() {
       this.list = [];
       this.spawnT = 2.2;
-      this.homelessCd = 18;
+      this.homelessCd = 14;
+      this.homelessCount = 0;
       this.remarkCd = 0;
+      this.tauntCd = 0;
       this.lastBlameAt = -99;
     }
 
@@ -146,22 +200,23 @@
     spawn(level, forceType) {
       const p = this.params(level);
       const allowH = !this.hasHomeless() && this.homelessCd <= 0;
-      const t = forceType || pickArchetype(allowH, level);
+      const t = forceType === 'homeless' ? HOMELESS_TYPE : (forceType || pickArchetype(allowH, level));
       const isHomeless = t.kind === 'homeless';
-      if (isHomeless) this.homelessCd = 18;
+      if (isHomeless) {
+        this.homelessCd = 18;
+        this.homelessCount++;
+      }
 
       const useEsc = !isHomeless && Math.random() < 0.25;
-      const dir = useEsc ? (Math.random() < 0.65 ? -1 : 1) : (Math.random() < 0.5 ? 1 : -1);
+      // Sandler kommt von links, checkt den orangenen Mülleimer und schiebt weiter
+      const dir = isHomeless ? 1 : useEsc ? (Math.random() < 0.65 ? -1 : 1) : (Math.random() < 0.5 ? 1 : -1);
       const startX = useEsc ? G.ESCALATOR_X : (dir > 0 ? -60 : G.W + 60);
 
       let stopX = null;
-      if (isHomeless || Math.random() < p.stopChance) {
-        if (isHomeless && Math.random() < 0.55) {
-          stopX = G.BIN_X + G.rand(-18, 18);
-        } else if (isHomeless) {
-          const side = Math.random() < 0.5 ? -1 : 1;
-          stopX = G.ZONE.x + side * G.rand(55, SCAPEGOAT_R - 18);
-        } else if (Math.random() < 0.6) {
+      if (isHomeless) {
+        stopX = G.BIN_X + 26;
+      } else if (Math.random() < p.stopChance) {
+        if (Math.random() < 0.6) {
           const side = Math.random() < 0.5 ? -1 : 1;
           stopX = G.ZONE.x + side * G.rand(55, G.ZONE.r - 15);
         } else {
@@ -171,6 +226,7 @@
       }
 
       const hasDog = isHomeless && Math.random() < 0.55;
+      const getsBottle = isHomeless && (this.homelessCount % 2 === 1);
       const npc = Object.assign({}, t, {
         x: startX,
         y: G.FLOOR_Y,
@@ -191,6 +247,11 @@
         remarked: false,
         hasDog,
         dogX: startX - dir * 50,
+        getsBottle,
+        checkedBin: false,
+        binT: 0,
+        parkedCartX: null,
+        eating: false,
       });
       this.list.push(npc);
       return npc;
@@ -238,6 +299,7 @@
       sandler.blamed = true;
       sandler.state = 'walk';
       sandler.stopX = null;
+      sandler.parkedCartX = null;
       sandler.dir = sandler.x < G.ZONE.x ? -1 : 1;
       sandler.face = sandler.dir;
       sandler.speed = 96;
@@ -256,13 +318,15 @@
         accuser.pointTo = sandler;
         accuser.pointT = 1.4;
         accuser.face = sandler.x >= accuser.x ? 1 : -1;
-        G.Dialog.say(accuser, G.pick(BLAME_BYSTANDER), { kind: 'shout', color: '#d35400', life: 2.4, quiet });
+        const blameLine = accuser.role === 'rapper' ? G.pick(RAPPER_POINT_SMELL) : G.pick(BLAME_BYSTANDER);
+        G.Dialog.say(accuser, blameLine, { kind: 'shout', color: '#d35400', life: 2.4, quiet });
       }
       G.Dialog.say(sandler, G.pick(HOMELESS_COMEBACK), { kind: 'speech', color: '#1b1b1b', life: 2.6, quiet });
     }
 
     update(dt, level, smell, smellR, frozen, gameTime) {
       this.remarkCd -= dt;
+      this.tauntCd = Math.max(0, this.tauntCd - dt);
       this.homelessCd = Math.max(0, this.homelessCd - dt);
       if (!frozen) {
         const p = this.params(level);
@@ -273,63 +337,114 @@
         }
       }
 
+      const activeSandler = this.list.find(
+        (s) => s.kind === 'homeless' && !s.blamed && s.x > 30 && s.x < G.W - 30
+      ) || null;
+      const pointAtSandler = (n, hasSmell) => {
+        if (!activeSandler) return;
+        n.pointTo = activeSandler;
+        n.pointT = 1.8;
+        n.face = activeSandler.x >= n.x ? 1 : -1;
+        G.Dialog.say(n, pickPointLine(n, hasSmell), {
+          kind: 'speech',
+          color: hasSmell ? '#d35400' : '#2b2b2b',
+          life: 2.5,
+        });
+      };
+
       for (let i = this.list.length - 1; i >= 0; i--) {
         const n = this.list[i];
         n.sick = Math.max(0, n.sick - dt);
         if (n.pointT > 0) {
           n.pointT -= dt;
+          if (n.pointTo) n.face = n.pointTo.x >= n.x ? 1 : -1;
           if (n.pointT <= 0) n.pointTo = null;
         }
         if (n.look) {
           n.face = n.x < G.ZONE.x ? 1 : -1;
           continue;
         }
+        const noFinal = !G.Dialog.hasFinal() && !(gameTime - this.lastBlameAt < 2.2);
         if (!frozen && n.kind !== 'homeless' && this.inSmell(n, smellR)) {
           if (smell > SMELL_MIN) {
             n.sick = 1.2;
             if (n.state === 'wait') n.waitT -= dt * 2;
           }
-          const noFinal = !G.Dialog.hasFinal() && !(gameTime - this.lastBlameAt < 2.2);
-          // Nicht-Ältere grummeln sofort in einer Box, sobald sie auch nur leicht was riechen
-          if (n.group === 'young' && smell > 0.04 && !n.remarked && noFinal) {
+          const isElder = n.group !== 'young';
+          // Ältere reagieren besonders empfindlich (>0.02) und grummeln sofort; ist ein Sandler da, zeigen sie auf ihn
+          const sens = isElder ? 0.02 : 0.04;
+          if (smell > sens && !n.remarked && noFinal) {
             n.remarked = true;
-            const strong = smell >= 0.45;
-            G.Dialog.say(n, strong ? pickWarnLine(n) : pickYoungGrumble(n), {
-              kind: 'speech',
-              color: strong ? '#d35400' : '#2b2b2b',
-              life: 2.3,
-            });
-          } else if (n.group !== 'young' && smell > SMELL_MIN && !n.remarked && this.remarkCd <= 0 && noFinal) {
+            if (activeSandler && Math.abs(activeSandler.x - n.x) < 380) {
+              pointAtSandler(n, true);
+            } else {
+              const strong = smell >= 0.45;
+              const line = isElder
+                ? (strong ? pickWarnLine(n) : pickMildLine(n))
+                : (strong ? pickWarnLine(n) : pickYoungGrumble(n));
+              G.Dialog.say(n, line, {
+                kind: 'speech',
+                color: strong ? '#d35400' : '#2b2b2b',
+                life: 2.4,
+              });
+            }
+          }
+        } else if (!frozen && activeSandler && n.kind !== 'homeless' && !n.remarked && !n.pointTo && this.tauntCd <= 0 && noFinal) {
+          // Auch ohne Gstank: Wenn ein Sandler im Sichtfeld ist, zeigen Passanten/Ältere auf ihn & werfen einen Spruch
+          const dist = Math.abs(activeSandler.x - n.x);
+          const chance = n.group !== 'young' ? 0.65 : 0.3;
+          if (dist > 36 && dist < 210 && n.x > 40 && n.x < G.W - 40 && Math.random() < dt * chance) {
             n.remarked = true;
-            this.remarkCd = 2.5;
-            const strong = smell >= 0.45;
-            G.Dialog.say(n, strong ? pickWarnLine(n) : pickMildLine(n), {
-              kind: 'speech',
-              color: strong ? '#d35400' : '#2b2b2b',
-              life: 2.4,
-            });
+            this.tauntCd = 4.5;
+            pointAtSandler(n, false);
           }
         }
         if (n.state === 'walk') {
-          const hurry = n.blamed ? 1.55 : n.sick > 0 ? 1.6 : 1;
-          n.x += n.dir * n.speed * hurry * dt;
-          n.phase += dt * n.speed * hurry * 0.13;
-          if (n.stopX !== null && (n.dir > 0 ? n.x >= n.stopX : n.x <= n.stopX)) {
-            n.state = 'wait';
-            n.stopX = null;
+          if (n.pointTo && !n.blamed) {
+            n.phase = 0;
+          } else {
+            const hurry = n.blamed ? 1.55 : n.sick > 0 ? 1.6 : 1;
+            n.x += n.dir * n.speed * hurry * dt;
+            n.phase += dt * n.speed * hurry * 0.13;
+            if (n.stopX !== null && (n.dir > 0 ? n.x >= n.stopX : n.x <= n.stopX)) {
+              n.x = n.stopX;
+              n.stopX = null;
+              if (n.kind === 'homeless' && !n.blamed && !n.checkedBin) {
+                n.checkedBin = true;
+                n.state = 'bin';
+                n.binT = 0;
+                n.face = -1;
+                n.parkedCartX = n.x + 46;
+              } else {
+                n.state = 'wait';
+                if (n.eatAnim) n.eating = Math.random() < 0.8;
+              }
+            }
+            if (n.x < -90 || n.x > G.W + 90) this.list.splice(i, 1);
           }
-          if (n.x < -90 || n.x > G.W + 90) this.list.splice(i, 1);
+        } else if (n.state === 'bin') {
+          n.binT += dt;
+          n.phase = 0;
+          n.face = -1;
+          const dur = n.getsBottle ? 3.2 : 2.1;
+          if (n.binT >= dur) {
+            n.state = 'walk';
+            n.face = n.dir;
+            n.parkedCartX = null;
+          }
         } else {
           n.waitT -= dt;
           n.phase = 0;
-          if (Math.random() < dt * 0.4) n.face = -n.face;
+          if (n.trolleyIdx !== 0 && !n.pointTo && Math.random() < dt * 0.4) n.face = -n.face;
           if (n.waitT <= 0) {
             n.state = 'walk';
             n.face = n.dir;
+            n.eating = false;
           }
         }
         if (n.hasDog) {
-          const goalX = n.x - n.face * 50;
+          const parked = n.parkedCartX !== null && n.parkedCartX !== undefined;
+          const goalX = parked ? n.parkedCartX + 42 : n.x - n.face * 50;
           n.dogX += (goalX - n.dogX) * Math.min(1, dt * 4.5);
         }
       }
@@ -367,7 +482,19 @@
 
   function drawPerson(ctx, n, t) {
     const walking = n.state === 'walk' && !n.look;
-    const frame = n.pointTo ? 5 : walking ? (1 + (Math.floor(n.phase) % 4)) : 0;
+    let frame = 0;
+    if (n.pointTo) {
+      frame = 5;
+    } else if (n.state === 'bin' && !n.look) {
+      // Mülleimer wühlen (6/7), dann jeder 2. Sandler grüne Flasche (8) hochhalten
+      if (n.getsBottle && n.binT >= 1.55 && n.binT < 2.85) frame = 8;
+      else if (n.binT >= (n.getsBottle ? 2.85 : 1.75)) frame = 0;
+      else frame = 6 + (Math.floor(n.binT * 4) % 2);
+    } else if (n.eating && n.state === 'wait' && !n.look) {
+      frame = 6 + (Math.floor(t * 3.2) % 2);
+    } else if (walking) {
+      frame = 1 + (Math.floor(n.phase) % 4);
+    }
     const reaction = n.look || (n.sick > 0 ? 'sick' : null);
     const x = Math.round(n.x);
 
@@ -376,9 +503,10 @@
     G.ellipse(ctx, x, G.FLOOR_Y + 1, 24, 5);
 
     if (n.trolleyIdx !== undefined) {
-      const tx = x + n.face * (n.trolleyIdx === 0 ? 42 : -30);
+      const parked = n.parkedCartX !== null && n.parkedCartX !== undefined;
+      const tx = parked ? Math.round(n.parkedCartX) : x + n.face * (n.trolleyIdx === 0 ? 46 : -30);
       G.Sprites.drawFrame(ctx, 'trolleys', n.trolleyIdx, tx, G.FLOOR_Y, {
-        flipX: n.face < 0, scale: G.PIX,
+        flipX: parked ? false : n.face < 0, scale: G.PIX,
       });
     }
 

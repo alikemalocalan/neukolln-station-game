@@ -338,14 +338,14 @@ function drawNpcFrame(cfg, frameIdx) {
   const shoe = makeRamp(cfg.shoe || '#26222e', '#d6d4e0', '#120d17');
   const sil = makeRamp('#cfd6e3', '#ffffff', '#3d4559');
 
-  // 6 Frames: 0=idle, 1=walk0(l-vor), 2=walk1(pass), 3=walk2(r-vor), 4=walk3(pass), 5=point
-  const strideMap = [0, 7, 1, -7, -1, 0];
-  const bobMap = [0, -1, 0, -1, 0, 0];
-  const st = strideMap[frameIdx];
-  const bob = bobMap[frameIdx];
+  // Frames: 0=idle, 1..4=walk, 5=point, 6..8=Sonderframes (Mülleimer / Flasche / Döner essen)
+  const strideMap = [0, 7, 1, -7, -1, 0, 0, 0, 0];
+  const bobMap = [0, -1, 0, -1, 0, 0, 2, 3, 0];
+  const st = strideMap[frameIdx] || 0;
+  const bob = bobMap[frameIdx] || 0;
 
-  // 1) Hinterer Arm (schwingt gegenläufig)
-  const bArmX = cx - st * 0.7;
+  // 1) Hinterer Arm (schwingt gegenläufig; bei bin_check greift er mit vor)
+  const bArmX = frameIdx >= 6 && cfg.role === 'sandler' ? cx + 8 : cx - st * 0.7;
   b.capsule(cx - 1, 36 + bob, 2.8, bArmX, 49 + bob, 2.5, cfg.coat ? coat : top);
   b.capsule(bArmX, 49 + bob, 2.4, bArmX - st * 0.2, 60 + bob, 2.0, cfg.coat ? coat : top);
   b.ellipse(bArmX - st * 0.2, 62 + bob, 2.1, 2.4, sk);
@@ -461,7 +461,7 @@ function drawNpcFrame(cfg, frameIdx) {
     b.rect(cx + 1, ty + 25, 4, 24, bot.hi1);
     b.rect(cx - 3, ty + 34, 3, 3, acc.mid);
   } else {
-    const bulk = (cfg.role === 'techno' || cfg.role === 'styler') ? 2 : 0;
+    const bulk = (cfg.role === 'techno' || cfg.role === 'styler' || cfg.role === 'rapper') ? 2 : 0;
     b.poly([
       [cx - 7 - bulk, ty], [cx + 7 + bulk, ty],
       [cx + 7 + bulk, ty + 33], [cx - 7 - bulk, ty + 33],
@@ -469,6 +469,14 @@ function drawNpcFrame(cfg, frameIdx) {
     if (cfg.role === 'styler' || cfg.role === 'techno') {
       // Flauschiger Mohair/Bomber-Dither
       b.ditherRect(cx - 6 - bulk, ty + 3, 12 + bulk * 2, 26, top.mid, top.hi1, 'sparse');
+    } else if (cfg.role === 'rapper') {
+      // Stepp-Puffer/Bomberjacke, weißes T-Shirt & Goldkette
+      for (let qy = ty + 7; qy < ty + 30; qy += 7) b.rect(cx - 7, qy, 14, 1, top.sh2);
+      b.rect(cx + 1, ty + 2, 6, 26, top.hi1);
+      b.poly([[cx + 1, ty], [cx + 7, ty], [cx + 5, ty + 9], [cx + 2, ty + 9]], [245, 243, 238]);
+      b.rect(cx + 2, ty + 4, 4, 2, hex2rgb('#ffd23f'));
+      b.rect(cx + 3, ty + 6, 3, 4, hex2rgb('#e8b923'));
+      b.set(cx + 4, ty + 10, hex2rgb('#fff2a6'));
     } else {
       b.rect(cx + 1, ty + 2, 5, 26, top.hi1);
     }
@@ -528,8 +536,14 @@ function drawNpcFrame(cfg, frameIdx) {
   b.set(cx + 3, hy - 2, [255, 255, 255]);
   b.rect(cx + 1, hy - 4, 4, 1, hair.sh2); // Braue
 
-  // Bart / Schnurrbart (Amca, Sandler)
-  if (cfg.beard) {
+  // Bart / Schnurrbart (Amca, Sandler, gepflegter Rapper-Bart)
+  if (cfg.trimBeard) {
+    b.poly([
+      [cx - 1, hy + 3], [cx + 6, hy + 4],
+      [cx + 5, hy + 8], [cx, hy + 8],
+    ], hair.sh1);
+    b.rect(cx + 2, hy + 4, 3, 1, sk.mid); // Lippenöffnung
+  } else if (cfg.beard) {
     b.poly([
       [cx - 2, hy + 3], [cx + 6, hy + 3],
       [cx + 6, hy + 10], [cx + 1, hy + 12], [cx - 3, hy + 8],
@@ -603,19 +617,63 @@ function drawNpcFrame(cfg, frameIdx) {
       b.poly([[cx - 8, hy - 4], [cx - 1, hy - 4], [cx - 1, hy + 11], [cx - 8, hy + 10]], hair.mid);
       b.rect(cx - 6, hy - 5, 7, 1, hair.hi1);
       break;
+    case 'fade':
+      b.ellipse(cx, hy - 6, 6.4, 3.4, hair);
+      b.rect(cx - 5, hy - 8, 9, 3, hair.mid);
+      b.rect(cx - 3, hy - 9, 6, 1, hair.hi1);
+      b.rect(cx - 6, hy - 4, 3, 5, hair.sh1);
+      break;
     default:
       b.ellipse(cx - 1, hy - 5, 6.8, 4.2, hair);
       b.rect(cx - 7, hy - 4, 5, 7, hair.mid);
       b.rect(cx - 5, hy - 6, 6, 1, hair.hi1);
   }
 
-  // 5) Vorderer Arm (schwingt oder zeigt bei Frame 5) + Items
+  // 5) Vorderer Arm (schwingt, zeigt, wühlt im Mülleimer, holt Flasche oder isst Döner)
   const armR = cfg.coat ? coat : top;
+  const drawDoner = (dx, dy) => {
+    // Berliner Döner im dreieckigen Papier mit Fleisch, Salat, Rotkohl & Soße
+    b.poly([[dx - 3, dy - 1], [dx + 5, dy - 1], [dx + 3, dy + 8], [dx - 1, dy + 8]], [244, 242, 236]);
+    b.poly([[dx - 1, dy + 4], [dx + 4, dy + 4], [dx + 3, dy + 8], [dx - 1, dy + 8]], hex2rgb('#aeb8c9'));
+    b.rect(dx - 2, dy - 3, 6, 3, hex2rgb('#6e4126')); // Fleisch
+    b.rect(dx - 3, dy - 2, 3, 2, hex2rgb('#5ec247')); // Salat
+    b.rect(dx + 2, dy - 2, 2, 2, hex2rgb('#d93848')); // Tomate/Rotkohl
+    b.set(dx, dy - 3, [255, 249, 235]); // Knoblauchsoße
+    b.set(dx + 3, dy - 3, [255, 249, 235]);
+  };
+
   if (frameIdx === 5) {
     // Ausgestreckter Zeigearm
     b.capsule(cx + 1, ty + 4, 3.0, cx + 18, ty + 3, 2.2, armR);
     b.ellipse(cx + 20, ty + 3, 2.2, 2.0, sk);
     b.rect(cx + 21, ty + 2, 3, 1, sk.hi1);
+  } else if (cfg.role === 'sandler' && (frameIdx === 6 || frameIdx === 7)) {
+    // Wühlen im orangenen Mülleimer (Arm greift vor/runter)
+    const reach = frameIdx === 7 ? 21 : 18;
+    const drop = frameIdx === 7 ? 31 : 27;
+    b.capsule(cx + 2, ty + 4, 3.0, cx + 12, ty + 18, 2.5, armR);
+    b.capsule(cx + 12, ty + 18, 2.4, cx + reach, ty + drop, 2.0, armR);
+    b.rect(cx + 9, ty + 14, 3, 3, hex2rgb('#7d6346'));
+    b.ellipse(cx + reach + 1, ty + drop, 2.2, 2.2, sk);
+  } else if (cfg.role === 'sandler' && frameIdx === 8) {
+    // Grüne Pfandflasche stolz aus dem Müll hochziehen
+    b.capsule(cx + 1, ty + 4, 3.0, cx + 11, ty + 11, 2.5, armR);
+    b.capsule(cx + 11, ty + 11, 2.4, cx + 16, ty + 3, 2.0, armR);
+    b.rect(cx + 9, ty + 9, 3, 3, hex2rgb('#7d6346'));
+    b.ellipse(cx + 17, ty + 2, 2.2, 2.2, sk);
+    b.rect(cx + 16, ty - 8, 4, 10, hex2rgb('#58b842')); // Pfandflasche
+    b.rect(cx + 17, ty - 11, 2, 3, hex2rgb('#a8eb98'));
+    b.set(cx + 17, ty - 6, hex2rgb('#d9ffce'));
+  } else if (cfg.item === 'doner' && (frameIdx === 6 || frameIdx === 7)) {
+    // Döner zum Mund führen & abbeißen (Frame 6: Bissen, Frame 7: Kauen)
+    const bite = frameIdx === 6;
+    const hx = bite ? cx + 11 : cx + 15;
+    const hy0 = bite ? hy + 4 : ty + 7;
+    if (bite) b.rect(cx + 3, hy + 4, 2, 2, [28, 18, 24]);
+    b.capsule(cx + 1, ty + 5, 3.1, cx + 12, ty + 14, 2.6, armR);
+    b.capsule(cx + 12, ty + 14, 2.5, hx, hy0, 2.1, armR);
+    b.ellipse(hx, hy0, 2.2, 2.2, sk);
+    drawDoner(hx - 1, hy0 - 6);
   } else if (cfg.pushCart) {
     // Arm nach vorn zum Einkaufswagen-Griff (mit Ellbogen-Flicken beim Sandler)
     b.capsule(cx + 1, ty + 4, 3.0, cx + 11, ty + 14, 2.5, armR);
@@ -635,6 +693,8 @@ function drawNpcFrame(cfg, frameIdx) {
     } else if (cfg.item === 'bottle') {
       b.rect(fHaX + 2, ty + 22, 4, 9, hex2rgb('#5db846'));
       b.rect(fHaX + 3, ty + 19, 2, 3, hex2rgb('#d9e3d5'));
+    } else if (cfg.item === 'doner') {
+      drawDoner(fHaX + 3, ty + 22);
     } else if (cfg.item === 'tesbih') {
       b.rect(fHaX + 1, ty + 31, 2, 6, hex2rgb('#e8b923'));
       b.set(fHaX + 2, ty + 37, hex2rgb('#a87212'));
@@ -660,7 +720,7 @@ function drawNpcFrame(cfg, frameIdx) {
 }
 
 function buildNpcSheet(cfg) {
-  const FW = 52, FH = 112, COUNT = 6;
+  const FW = 52, FH = 112, COUNT = cfg.frameCount || 6;
   const sheet = new PixBuf(FW * COUNT, FH);
   for (let i = 0; i < COUNT; i++) sheet.blit(drawNpcFrame(cfg, i), i * FW, 0);
   return { sheet, fw: FW, fh: FH, count: COUNT };
@@ -836,13 +896,14 @@ const NPC_SPECS = {
   npc_punk: { role: 'punk', skin: '#ffdbac', hair: '#1c1b20', acc: '#ff4fa3', top: '#242329', bottom: '#343640', headwear: 'mohawk', platform: true, item: 'bottle' },
   npc_sara: { role: 'sara', skin: '#f1c27d', hair: '#4a2b1d', acc: '#ffbf00', top: '#e85d75', bottom: '#2f5d8a', headwear: 'bob', dress: true, sneaker: true, item: 'tote' },
   npc_skater: { role: 'skater', skin: '#8d5524', hair: '#221c18', acc: '#e74c3c', top: '#f4a259', bottom: '#3b5ba5', headwear: 'cap', sneaker: true, item: 'skate' },
+  npc_rapper: { role: 'rapper', skin: '#cc966c', hair: '#1a181e', acc: '#ffd23f', top: '#1e212a', bottom: '#2b3445', headwear: 'fade', trimBeard: true, sneaker: true, item: 'doner', frameCount: 8 },
   npc_oma: { role: 'oma', skin: '#f2cbb0', hair: '#d8d8de', acc: '#8e6bbf', top: '#7d5ba6', bottom: '#4d3e66', headwear: 'bun', coat: true, coatCol: '#8a68b3' },
   npc_teyze1: { role: 'teyze', skin: '#e6b894', acc: '#b89c78', top: '#857766', bottom: '#473e34', headwear: 'hijab', coat: true, coatCol: '#918270', item: 'marketBag' },
   npc_teyze2: { role: 'teyze', skin: '#dda882', acc: '#6f3654', top: '#2b3d63', bottom: '#222b42', headwear: 'hijab', coat: true, coatCol: '#324670' },
   npc_teyze3: { role: 'teyze', skin: '#e3b28e', acc: '#cfa15a', top: '#2c2930', bottom: '#232028', headwear: 'hijab', leopard: true, coat: true, coatCol: '#38343d', item: 'marketBag' },
   npc_amca1: { role: 'amca', skin: '#deb089', hair: '#c8ccd4', acc: '#f4f4f0', top: '#4a5568', bottom: '#2c313d', headwear: 'takke', beard: true, coat: true, coatCol: '#59657a', item: 'tesbih' },
   npc_amca2: { role: 'amca', skin: '#d8a57d', hair: '#b8bdc7', acc: '#4f463d', top: '#5a4a3f', bottom: '#33302c', headwear: 'flatcap', beard: true, coat: true, coatCol: '#69584c', item: 'cane' },
-  npc_sandler: { role: 'sandler', skin: '#d9a47e', hair: '#735842', acc: '#8c5332', top: '#4e5948', bottom: '#383d3a', headwear: 'beanie', beard: true, coat: true, coatCol: '#5b6654', sleepingBag: true, pushCart: true },
+  npc_sandler: { role: 'sandler', skin: '#d9a47e', hair: '#735842', acc: '#8c5332', top: '#4e5948', bottom: '#383d3a', headwear: 'beanie', beard: true, coat: true, coatCol: '#5b6654', sleepingBag: true, pushCart: true, frameCount: 9 },
 };
 
 const atlas = {};

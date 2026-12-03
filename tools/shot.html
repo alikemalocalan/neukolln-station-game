@@ -11,12 +11,14 @@ function mk(){ const c=document.createElement('canvas'); c.width=960; c.height=5
 function sim(g, secs, m){ for(let i=0;i<secs*60;i++){ G.Input.loud=m==='loud'; G.Input.silent=m==='silent'; g.update(1/60,{loud:m==='loud',silent:m==='silent',down:!!m}); } }
 
 G.Sprites.ready(() => {
-  // 1) Bildschirmschoner-Modus ("ZÜG SCHAU'N"): kein HUD, Handy-Blick + S-Bahn + Sandler mit Einkaufswagen
+  // 1) Bildschirmschoner-Modus ("ZÜG SCHAU'N"): Sandler holt Flasche aus Mülleimer neben Wagen, Kreuzberg-Rapper isst Döner, Leoparden-Teyze
   let g=new G.Game(mk(),{}); g.watch(); sim(g,1,null);
   g.player.mood='phone_look';
   g.crowd.list.length=0; g.crowd.spawnT=99;
-  let sd1=g.crowd.spawn(3,{sheet:'npc_sandler',kind:'homeless',role:'sandler',label:'SANDLER',group:'homeless',pitch:270,trolleyIdx:0,slow:true});
-  sd1.x=280; sd1.face=1; sd1.hasDog=true; sd1.dogX=230; sd1.state='wait'; sd1.waitT=99;
+  let sd1=g.crowd.spawn(3,'homeless');
+  sd1.x=G.BIN_X+26; sd1.face=-1; sd1.hasDog=true; sd1.parkedCartX=sd1.x+46; sd1.dogX=sd1.parkedCartX+42; sd1.state='bin'; sd1.binT=2.0; sd1.getsBottle=true; sd1.checkedBin=true;
+  let rp1=g.crowd.spawn(3,{sheet:'npc_rapper',role:'rapper',label:'RAPPER',group:'young',pitch:325,eatAnim:true});
+  rp1.x=600; rp1.face=-1; rp1.state='wait'; rp1.waitT=99; rp1.eating=true;
   let tyL=g.crowd.spawn(3,{sheet:'npc_teyze3',role:'teyze',label:'TEYZE',group:'elder_immigrant',pitch:505,slow:true});
   tyL.x=675; tyL.face=-1; tyL.state='wait'; tyL.waitT=99;
   g.trains.state='passing'; g.trains.x=140; g.draw();

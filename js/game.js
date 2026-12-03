@@ -26,6 +26,7 @@
       this.state = 'menu';
       this.clock = 0;
       this.reset();
+      this.crowd.homelessCd = 0;
     }
 
     reset() {
@@ -69,11 +70,14 @@
 
     watch() {
       this.reset();
+      this.crowd.homelessCd = 0;
+      this.crowd.spawn(3, 'homeless');
       this.state = 'watch';
     }
 
     toMenu() {
       this.reset();
+      this.crowd.homelessCd = 0;
       this.state = 'menu';
     }
 

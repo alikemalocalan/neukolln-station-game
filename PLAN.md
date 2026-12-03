@@ -192,7 +192,8 @@ the page with the animations stripped.
 - **Remarks** (`G.Dialog`, comic balloons above speakers):
   - Each NPC remarks at most once (`n.remarked`). Up to 4 balloons may be open simultaneously, with readable typewriter animation (`17` chars/s speech/thought, `14` whisper, `24` shout, `1.6×` pause on `, . ! ?`, per-line left anchoring) + `G.Audio.blip(pitch)` and anti-overlap layout.
   - All spoken/shouted/mild NPC and player dialogue uses the same crisp pixel box with dark `#18141c` outline, name tag, and tail (`thought` uses cloud circles).
-  - Non-elderly NPCs (`young`) grumble immediately in a box as soon as `smell > 0.04` inside `smellR` (no global cooldown blocking them). Elderly NPCs use the `2.5 s` remark cooldown above `G.SMELL_MIN (0.12)`. Each balloon lives `max(baseLife, typeDur + 1.8 s)` so text remains readable after typing completes. Not shown during blame cooldown or when a `final` balloon is up.
+  - Non-elderly NPCs (`young`) grumble immediately in a box when `smell > 0.04` inside `smellR`. Elderly NPCs (`oma`, `teyze`, `amca`) have higher smell sensitivity (`smell > 0.02`) and also grumble immediately without waiting for cooldown.
+  - When an unblamed homeless NPC (`SANDLER`) is visible on the platform (`30..G.W-30`), bystanders (especially elderly) point their hand at him (`pointTo` / `frame 5`) and throw a remark either immediately on smelling gas (`< 380 px`) or occasionally while passing nearby (`36..210 px`). Each balloon lives `max(baseLife, typeDur + 1.8 s)` so text remains readable after typing completes. Not shown during blame cooldown or when a `final` balloon is up.
   - `smell < 0.45` → mild dialect/Neukölln line (dark text).
   - `smell ≥ 0.45` → warning line (orange text).
   - High pressure (> 78%) triggers an occasional **thought** balloon above the woman (`NUR NO A BISSL...`).
@@ -214,7 +215,7 @@ the page with the animations stripped.
 | stop chance | `min(0.75, 0.35 + 0.06·level)`. 60 % of stoppers stop **inside** the zone ring (`55..150` from `G.ZONE.x`) |
 | wait time | `rand(2.2 + 0.2·level, 4.5 + 0.45·level)` |
 
-NPC cast: Berlin young street styles (`TECHNO`, `SPORTY`, `WAVE`, `STYLER`, `PUNK`, `SARA`, `SKATER`), elderly (~32% of normal spawns: 60% Austrian `OMA`, 40% conservative Muslim Neukölln residents `TEYZE` & `AMCA`), and homeless `SANDLER` (at most 1 at a time, ~10%+2.5%/level chance after 15s initial cooldown, with Pfandflaschen trolley + 55% chance of dog). ~25% of normal spawns enter from the escalator/stairs (`G.ESCALATOR_X = 752`).
+NPC cast: Berlin young street styles (`TECHNO`, `SPORTY`, `WAVE`, `STYLER`, `PUNK`, `SARA`, `SKATER`, `RAPPER` — 30s Kreuzberg rapper eating a Döner when stopping), elderly (~32% of normal spawns: 60% Austrian `OMA`, 40% conservative Muslim Neukölln residents `TEYZE` & `AMCA`), and homeless `SANDLER` (at most 1 at a time, ~14%+2.5%/level chance after `14 s` gameplay cooldown or `0 s` in menu/watch, with Pfandflaschen trolley + 55% dog; arrives from left, parks cart beside `G.BIN_X`, checks the orange bin, and every 2nd homeless NPC pulls out an empty bottle). ~25% of normal spawns enter from the escalator/stairs (`G.ESCALATOR_X = 752`).
 
 ### 5.8 Scoring and levels
 - `score += amt · points · combo · (train ? 2 : 1)`. A train shows "ZUGLÄRM X2" once per train.

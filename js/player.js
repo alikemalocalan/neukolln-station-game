@@ -1,5 +1,4 @@
-/* Die Spielerin: ~35, Berliner Street-Style (Leder-Minirock + Ketten-Gürtel,
- * Mohair-Bomber, zerrissene Strumpfhose, New-Rock-Plateaustiefel, pinke Sonnenbrille).
+/* Die Spielerin: langer Wildledermantel mit Fellkragen, cremefarbene Bluse, Indigo-Jeans, spitze Stiefeletten.
  * Steht FRONT-FACING fest bei x = G.ZONE.x auf G.FLOOR_Y (Hi-Bit PNG Sprite Sheet). */
 (function () {
   'use strict';
@@ -14,6 +13,13 @@
     "SO, DES WOAR'S ENDLI!",
     'NA ENDLI! WOS FÜR A ERLÖSUNG!',
   ];
+  const CHEER_LINES = [
+    'MEI, DESWENG LIAB I DE SANDLER IN NEUKÖLLN SO!',
+    'SO A MASL! I LIAB DE NEUKÖLLNER SANDLER EIFOCH!',
+    'JÖSSAS, WIA FEIN - HOCH LEBN DE NEUKÖLLNER SANDLER!',
+    'DANKE, MEI LIABA! DESWENG TAUGT MA NEUKÖLLN SO!',
+    'MOI, SO A GLÜCK - DE SANDLER DO SAN EIFOCH GOLD WERT!',
+  ];
   const START_THRESHOLD = 0.04;
   const STOP_THRESHOLD = 0.005;
 
@@ -24,7 +30,7 @@
   const TRAIN_SMELL = 0.15;
   const MOOD_FRAME = {
     normal: 0, strain: 1, panic: 2, relief: 3, sneak: 4, shame: 5,
-    hair_play: 7, phone_look: 8, look_train: 9, wipe_a: 10, wipe_b: 11,
+    hair_play: 7, phone_look: 8, look_train: 9, wipe_a: 10, wipe_b: 11, cheer: 12,
   };
   const WATCH_POSES = ['hair_play', 'phone_look', 'normal', 'look_train'];
 
@@ -56,8 +62,18 @@
       this.thoughtCd = 3;
       this.watchTimer = 1.6;
       this.wipeTimer = 0;
+      this.cheerTimer = 0;
       this.mood = 'normal';
       this.time = 0;
+    }
+
+    cheer(delay) {
+      this.cheerTimer = 2.6;
+      if (!G.Dialog.hasFinal()) {
+        G.Dialog.say(this, G.pick(CHEER_LINES), {
+          kind: 'speech', color: '#1b6b3a', life: 3.2, rate: 14, delay: delay || 0, pitch: this.pitch,
+        });
+      }
     }
 
     /** Ruhiger Bildschirmschoner-Modus: Haare richten, aufs Handy schauen, Zug beobachten */
@@ -92,6 +108,7 @@
     stop() {
       if (this.releasing) {
         if (this.mode === 'loud') G.Audio.stopFart();
+        else if (this.mode === 'silent') G.Audio.stopHiss();
         this.releasing = false;
         this.mode = null;
       }
@@ -103,6 +120,7 @@
       this.time += dt;
       this.thoughtCd = Math.max(0, this.thoughtCd - dt);
       this.wipeTimer = Math.max(0, this.wipeTimer - dt);
+      this.cheerTimer = Math.max(0, this.cheerTimer - dt);
 
       this.pressure += 0.058 * (1 + (L - 1) * 0.14) * dt;
 
@@ -136,11 +154,12 @@
             G.Audio.startFart(this.pressure);
             fx.text(this.x + side, G.FLOOR_Y - 115, G.pick(SOUND_WORDS), { color: '#c6f06b', size: 26 });
           } else {
+            G.Audio.startHiss(this.pressure);
             fx.text(this.x + side, G.FLOOR_Y - 115, G.pick(SILENT_WORDS), { color: '#b9c98a', size: 18 });
           }
         } else if (finishedGas) {
           this.wipeTimer = 0.9;
-          if (!G.Dialog.hasFinal()) {
+          if (this.cheerTimer <= 0 && !G.Dialog.hasFinal()) {
             G.Dialog.say(this, G.pick(DONE_LINES), { kind: 'speech', color: '#2b2b2b', life: 2.1, pitch: this.pitch });
           }
         }
@@ -180,11 +199,12 @@
             life: silent ? G.rand(1.6, 2.4) : undefined,
           });
         }
-        if (this.mode === 'loud') {
+        if (this.mode === 'loud' || this.mode === 'silent') {
           this.soundAcc += dt;
           if (this.soundAcc > 0.09) {
             this.soundAcc = 0;
-            G.Audio.updateFart(this.pressure);
+            if (this.mode === 'loud') G.Audio.updateFart(this.pressure);
+            else G.Audio.updateHiss(this.pressure);
           }
         }
       } else {
@@ -207,12 +227,14 @@
         }
       }
 
-      if (this.pressure > 0.78 && !this.releasing && this.thoughtCd <= 0 && !G.Dialog.hasFinal()) {
+      if (this.pressure > 0.78 && !this.releasing && this.thoughtCd <= 0 && this.cheerTimer <= 0 && !G.Dialog.hasFinal()) {
         this.thoughtCd = 8.5;
         G.Dialog.say(this, G.pick(THOUGHTS), { kind: 'thought', life: 2.0, pitch: this.pitch });
       }
 
-      if (this.releasing) this.mood = this.mode === 'silent' ? 'sneak' : 'relief';
+      if (this.cheerTimer > 1.1) this.mood = 'cheer';
+      else if (this.releasing) this.mood = this.mode === 'silent' ? 'sneak' : 'relief';
+      else if (this.cheerTimer > 0) this.mood = 'cheer';
       else if (this.wipeTimer > 0) this.mood = Math.floor(this.wipeTimer * 9) % 2 ? 'wipe_a' : 'wipe_b';
       else if (game.crowd.anyNear() && this.pressure > 0.65) this.mood = 'panic';
       else if (this.pressure > 0.6) this.mood = 'strain';

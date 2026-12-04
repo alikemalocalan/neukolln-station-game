@@ -9,7 +9,7 @@
 
 ## 0. TL;DR for a new session
 
-- **What:** A browser pixel-art reflex game. A woman of about 35, in a mini skirt, waits on the
+- **What:** A browser pixel-art reflex game. A woman waits on the
   platform of **S-Bahnhof Berlin-Neukölln**. Her belly pressure keeps rising. She must let gas
   out without getting caught by the passengers around her. Passing trains cover the noise and
   the smell.
@@ -50,7 +50,7 @@
 | Element | Details |
 |---|---|
 | Location | Berlin, S-Bahnhof Neukölln (flat theatre-stage side view): warm wooden canopy on ornate cast-iron columns, NEUKÖLLN sign, blue DB display, hanging clock, central-right escalator & stairs, benches, orange trash bin, Info-Ruf pillar, route-map column, graffiti wall (`NK44`, `KIEZ`, `SPÄTI`, `12045`, `S41`), trees, Fernsehturm & Altbau houses |
-| Protagonist | Woman, about 35, Berlin street style (black leather mini skirt with chain belt, oversized charcoal mohair bomber, ripped tights, white tube socks, platform boots, pink tinted oval glasses, studded bag with pink plush charm). **Front-facing**, standing still at `G.ZONE.x = 480`, feet on `G.FLOOR_Y = 452` |
+| Protagonist | Woman with ashy-blonde center-parted curtain-bangs hair, gold hoop earrings, long brown suede Penny-Lane coat with mottled grey-beige faux-fur collar & cuffs, cream pleated blouse with ruffled cuffs, dark indigo straight jeans, sharply pointed black heeled ankle boots, braided-handle glossy black hobo bag, and dark-blue smartphone (`phone_look`). **Front-facing**, standing still at `G.ZONE.x = 480`, feet on `G.FLOOR_Y = 452` |
 | Goal | Survive as long as possible and score points by releasing gas |
 | Threat | Passengers (Berlin street styles, Austrian Oma, conservative Muslim Neukölln elders) walk left/right along `G.FLOOR_Y` or stop near her. If they **hear** or **smell** her, it's game over |
 | Help | Detailed side-view S-Bahn trains pass along the track without stopping (`Durchfahrt`) and cover noise & smell. A homeless bottle collector (**Sandler**) near her acts as a one-time **scapegoat** (+500) |
@@ -177,10 +177,10 @@ the page with the animations stripped.
 
 ### 5.4 Being heard (loud) and Scapegoat ("Sündenbock")
 - If `player.loud && crowd.anyNear() && !trains.covering` (a non-homeless NPC is within `ZONE.r = 165` of `ZONE.x`), check `crowd.scapegoat()`:
-  - If an unblamed homeless NPC (`kind: 'homeless'`, `!n.blamed`) is within `135 px` of `G.ZONE.x` (or `blameGrace > 0`), the fart is blamed on him instead of losing!
+  - If any unblamed homeless NPC (`kind: 'homeless'`, `!n.blamed`) is visible on the platform (`25..G.W-25`, or `blameGrace > 0`), the fart is blamed on him instead of losing!
   - Otherwise `lose('caught')` **instantly**.
-- Scapegoat also absorbs **smell** when `sniffing`: if an unblamed homeless NPC is within `135 px`, `triggerScapegoat` runs, suspicion drops, `smell *= 0.4`, and `blameGrace = 2.4` s (`1.4` s for loud).
-- **Scapegoat effect:** `+500` score, `SÜNDENBOCK +500` popup, `0.6 s` comic slow-mo (`blameSlow`), bystander shout balloon + pointing pose, homeless NPC witty comeback + hurries away (`n.blamed = true`). Repeating within `4.5 s` after a blame triggers the special caught line `"HEAST, DER IS SCHO WEG... DU WOARST DES!"`.
+- Scapegoat also absorbs **smell** whenever bystanders smell even faint gas (`player.smell > 0.05` & `anyInSmell`, no train): `triggerScapegoat` runs, suspicion drops (`-0.55`), `smell *= 0.25`, and `blameGrace = 2.6` s — making homeless NPCs a true trainless escape & bonus mechanic.
+- **Scapegoat effect:** `+500` score, `SÜNDENBOCK +500` popup, `0.6 s` comic slow-mo (`blameSlow`), up to 2 nearby bystanders point (`pointTo`) + shout blame, homeless NPC flees (`blamed = true`) yelling an anti-capitalist line, and the protagonist celebrates (`cheer` pose raising her hand) with an Austrian Neukölln praise balloon. Repeating within `4.5 s` after a blame triggers the special caught line `"HEAST, DER IS SCHO WEG... DU WOARST DES!"`.
 
 ### 5.5 Being smelled (both modes)
 - `game.sniffing` = `player.smell > G.SMELL_MIN (0.12)` and some non-homeless NPC has `|n.x − G.ZONE.x| < player.smellR`.
@@ -246,7 +246,7 @@ A dotted ring rotates around it.
 ### 5.10 Player moods (face)
 `normal`, `strain` (red face, sweat), `panic` (someone near and pressure > 0.65), `relief`
 (loud release, eyes closed), `sneak` (silent release, innocent side glance), `shame` (hands on
-face after losing), `wipe_a`/`wipe_b` (brief 0.9 s wiping sweat off her forehead with the back of her hand when gas empties, with an Austrian `"finally done"` speech balloon), plus `hair_play`/`phone_look`/`look_train` in `watch` mode. Above 0.85 pressure, white steam puffs come out of her head.
+face after losing), `wipe_a`/`wipe_b` (brief 0.9 s wiping sweat off her forehead with the back of her hand when gas empties, with an Austrian `"finally done"` speech balloon), `cheer` (raised hand celebration when scapegoat saves her), plus `hair_play`/`phone_look`/`look_train` in `watch` mode. Above 0.85 pressure, white steam puffs come out of her head.
 
 ---
 

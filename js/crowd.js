@@ -116,9 +116,10 @@
     'GEH WEIDA, HAWERER!',
   ];
   const HOMELESS_COMEBACK = [
-    "I WOA'S NED, HEAST!",
-    'DES WOA DE FESCHE DO!',
-    'I RIACH NUR NOCH PFAND!',
+    'SCHEISS KAPITALISMUS! IMMER AUF DIE KLOAN!',
+    'DRECKS-KAPITALISMUS! I HOB NUR PFAND GSUACHT!',
+    "SO A SCHEISS-SYSTEM, IMMER KRIEGT'S DA SANDLER!",
+    'OIDA, DES SCHEISS-SYSTEM IS SO HINIG!',
   ];
   const REPEAT_CAUGHT = 'HEAST, DER IS SCHO WEG... DU WOARST DES!';
 
@@ -156,7 +157,7 @@
 
   function pickArchetype(allowHomeless, level) {
     if (allowHomeless) {
-      const hChance = Math.min(0.28, 0.14 + level * 0.025);
+      const hChance = Math.min(0.32, 0.16 + level * 0.03);
       if (Math.random() < hChance) return HOMELESS_TYPE;
     }
     if (Math.random() < 0.32) {
@@ -203,7 +204,7 @@
       const t = forceType === 'homeless' ? HOMELESS_TYPE : (forceType || pickArchetype(allowH, level));
       const isHomeless = t.kind === 'homeless';
       if (isHomeless) {
-        this.homelessCd = 18;
+        this.homelessCd = 14;
         this.homelessCount++;
       }
 
@@ -275,7 +276,7 @@
 
     scapegoat() {
       for (const n of this.list) {
-        if (n.kind === 'homeless' && !n.blamed && Math.abs(n.x - G.ZONE.x) <= SCAPEGOAT_R) {
+        if (n.kind === 'homeless' && !n.blamed && n.x > 25 && n.x < G.W - 25) {
           return n;
         }
       }
@@ -302,26 +303,25 @@
       sandler.parkedCartX = null;
       sandler.dir = sandler.x < G.ZONE.x ? -1 : 1;
       sandler.face = sandler.dir;
-      sandler.speed = 96;
+      sandler.speed = 74;
       this.lastBlameAt = timeNow;
 
-      let accuser = null, bestD = Infinity;
-      for (const n of this.list) {
-        if (n === sandler || n.kind === 'homeless') continue;
-        const d = Math.abs(n.x - sandler.x);
-        if (d < bestD && n.x > 30 && n.x < G.W - 30) {
-          bestD = d;
-          accuser = n;
+      const others = this.list
+        .filter((n) => n !== sandler && n.kind !== 'homeless' && n.x > 30 && n.x < G.W - 30)
+        .sort((a, b) => Math.abs(a.x - sandler.x) - Math.abs(b.x - sandler.x));
+      for (let i = 0; i < Math.min(2, others.length); i++) {
+        const b = others[i];
+        b.pointTo = sandler;
+        b.pointT = 2.4;
+        b.face = sandler.x >= b.x ? 1 : -1;
+        b.remarked = true;
+        if (i === 0) {
+          G.Dialog.say(b, pickPointLine(b, true), { kind: 'shout', color: '#d35400', life: 3.0, rate: 18, quiet });
         }
       }
-      if (accuser) {
-        accuser.pointTo = sandler;
-        accuser.pointT = 1.4;
-        accuser.face = sandler.x >= accuser.x ? 1 : -1;
-        const blameLine = accuser.role === 'rapper' ? G.pick(RAPPER_POINT_SMELL) : G.pick(BLAME_BYSTANDER);
-        G.Dialog.say(accuser, blameLine, { kind: 'shout', color: '#d35400', life: 2.4, quiet });
-      }
-      G.Dialog.say(sandler, G.pick(HOMELESS_COMEBACK), { kind: 'speech', color: '#1b1b1b', life: 2.6, quiet });
+      G.Dialog.say(sandler, G.pick(HOMELESS_COMEBACK), {
+        kind: 'speech', color: '#1b1b1b', life: 3.2, rate: 14, delay: 0.45, quiet,
+      });
     }
 
     update(dt, level, smell, smellR, frozen, gameTime) {

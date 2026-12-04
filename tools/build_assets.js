@@ -10,222 +10,242 @@ const ROOT = path.join(__dirname, '..');
 const SPR_DIR = path.join(ROOT, 'assets', 'sprites');
 fs.mkdirSync(SPR_DIR, { recursive: true });
 
-/* ==================== 1. PROTAGONISTIN (Frontansicht, 56×124 px, 7 Frames) ==================== */
-// ~5.8-Kopf-Proportionen (Hybrid aus Majgulf-Anatomie & Nam-Pixel-Gesichts-/Outfitdetail)
+/* ==================== 1. PROTAGONISTIN (Frontansicht, 56×124 px, 12 Frames) ==================== */
+// Küllü kumral Mittelscheitel-Frisur, langer brauner Wildledermantel mit Kunstfell-Kragen & -Manschetten,
+// cremefarbene Plisseebluse, Indigo-Jeans, spitze schwarze Stiefeletten mit Absatz & geflochtene Hobo-Tasche
 function drawPlayerFrame(mood, loudFlutter) {
   const W = 56, H = 124;
   const b = new PixBuf(W, H);
   const cx = 28;
 
   const skHeat = mood === 'shame' ? 0.42 : mood === 'strain' ? 0.25 : mood === 'panic' ? 0.18 : 0;
-  const sk = makeRamp(skHeat > 0 ? '#f0a695' : '#f3cbb0', '#fff4e6', '#5e2c3e');
-  const moh = makeRamp('#3b3248', '#807094', '#161121'); // Mohair-Bomber (Charcoal/Lila)
-  const lea = makeRamp('#262130', '#6d6282', '#100c17'); // Glänzender Leder-Minirock
-  const hair = makeRamp('#2f1e24', '#7a454d', '#160d14'); // Dunkler Bob
-  const pink = makeRamp('#ff5ca8', '#ffd6ea', '#6e1e4a'); // Bunte Strähne & Plüsch & Brille
-  const sil = makeRamp('#cfd6e3', '#ffffff', '#3d4559');  // Silber-Ketten/Nieten/Schnallen
-  const tight = makeRamp('#221d2b', '#4d445c', '#110d17');
-  const boot = makeRamp('#26222e', '#655c78', '#120e17');
-  const topR = makeRamp('#efeae4', '#ffffff', '#635c6e');
+  const sk = makeRamp(skHeat > 0 ? '#f0a695' : '#f4cbb2', '#fff3e6', '#5e2c3e');
+  const hair = makeRamp('#967c56', '#d6be8e', '#4d3b24');     // Küllü kumral / açık kahve saç
+  const coat = makeRamp('#3f2921', '#634336', '#1f120f');     // Uzun kahverengi süet kaban
+  const fur = makeRamp('#ada08e', '#ebe3d3', '#544a3e');      // Kürk yaka ve manşet
+  const topR = makeRamp('#efebe3', '#ffffff', '#948d82');     // Krem pileli bluz / manşet ucu
+  const jeans = makeRamp('#27364f', '#4e678f', '#121929');    // Koyu indigo düz kot
+  const boot = makeRamp('#191820', '#58566b', '#0b0a10');     // Belirgin topuklu sivri burun siyah bot
+  const bag = makeRamp('#1c1a24', '#585469', '#0c0b10');      // Siyah örgü saplı hobo çanta
+  const sil = makeRamp('#cfd6e3', '#ffffff', '#3d4559');
 
   const br = (mood === 'strain' || mood === 'panic') ? 1 : 0;
   const sq = (mood === 'strain' || mood === 'panic') ? 1 : 0;
 
-  // 1) Hintere Bob-Haare (schwingen leicht bei loudFlutter)
+  // 1) Hintere glatte Haare (schwingen leicht bei loudFlutter)
   const hs = loudFlutter ? 2 : 0;
-  b.ellipse(cx + hs, 24 + br, 13, 14, hair.sh1);
+  b.ellipse(cx + hs, 24 + br, 12.5, 13, hair.sh1);
   b.poly([
-    [cx - 12 + hs, 18 + br], [cx + 12 + hs, 18 + br],
-    [cx + 14 + hs, 36 + br], [cx + 8 + hs, 38 + br],
-    [cx - 9 + hs, 38 + br], [cx - 14 + hs, 35 + br],
+    [cx - 11 + hs, 16 + br], [cx + 11 + hs, 16 + br],
+    [cx + 13 + hs, 41 + br], [cx + 8 + hs, 42 + br],
+    [cx - 8 + hs, 42 + br], [cx - 13 + hs, 41 + br],
   ], hair.sh1);
-  // Pinke Strähne rechts hinten (natürlich in den Bob integriert)
-  b.poly([[cx + 6 + hs, 19 + br], [cx + 10 + hs, 20 + br], [cx + 11 + hs, 35 + br], [cx + 7 + hs, 36 + br]], pink.sh1);
-  b.rect(cx + 8 + hs, 22 + br, 2, 12, pink.mid);
-  b.rect(cx + 8 + hs, 24 + br, 1, 6, pink.hi1);
+  b.rect(cx - 10 + hs, 22 + br, 3, 17, hair.mid);
+  b.rect(cx + 8 + hs, 22 + br, 3, 17, hair.mid);
 
-  // 2) Anatomische Beine (Oberschenkel → Knie → Wade → Knöchel) + zerrissene Strumpfhose
+  // 2) Indigo-Jeans & spitze Absatz-Stiefeletten
   const legSpread = 5 - sq;
   for (const s of [-1, 1]) {
     const hipX = cx + s * legSpread;
     const kneeX = cx + s * (legSpread + 0.5);
     const footX = cx + s * (legSpread + 1);
-    // Oberschenkel & Wade
-    b.capsule(hipX, 74, 3.6, kneeX, 91, 2.8, tight);
-    b.capsule(kneeX, 91, 2.8, footX, 105, 2.1, tight);
-    // Riss-Stellen in der Strumpfhose (Haut schimmert durch)
-    b.rect(kneeX - 1, 86 + (s > 0 ? 2 : 0), 3, 2, sk.mid);
-    b.rect(kneeX, 86 + (s > 0 ? 2 : 0), 1, 1, sk.hi1);
-    b.rect(kneeX - 1, 93 - (s > 0 ? 2 : 0), 2, 1, sk.sh1);
-    // Weiße Tube-Socks mit pinkem Streifen
-    b.capsule(footX, 102, 2.3, footX, 108, 2.2, topR);
-    b.rect(footX - 2, 104, 5, 1, pink.mid);
-    // Chunky New Rock Plateaustiefel
+    b.capsule(hipX, 60, 4.1, kneeX, 88, 3.8, jeans);
+    b.capsule(kneeX, 88, 3.8, footX, 108, 3.5, jeans);
+    b.rect(footX + (s > 0 ? 0 : -1), 66, 2, 39, jeans.hi1);
+
+    // Schaft der Stiefelette
     b.poly([
-      [footX - 3, 107], [footX + 3, 107],
-      [footX + (s > 0 ? 5 : 4), 117], [footX - (s < 0 ? 5 : 4), 117],
+      [footX - 2, 107], [footX + 2, 107],
+      [footX + (s > 0 ? 3 : 2), 116], [footX - (s < 0 ? 3 : 2), 116],
     ], boot.mid);
-    b.rect(footX - 2, 109, 3, 5, boot.hi1);
-    // Silber-Schnallen
-    b.rect(footX - 2, 110, 4, 1, sil.hi1);
-    b.rect(footX - 2, 113, 4, 1, sil.mid);
-    // Dicke Profilsohle
-    b.rect(footX - (s < 0 ? 5 : 4), 117, 9, 4, boot.sh2);
-    b.rect(footX - (s < 0 ? 4 : 3), 117, 7, 1, boot.sh1);
-    for (let tx = -3; tx <= 3; tx += 2) b.set(footX + tx, 120, boot.sh1);
+    b.rect(footX + (s > 0 ? 0 : -1), 109, 2, 6, boot.hi1);
+
+    // Deutlicher Absatz
+    const heelX = footX - s * 2;
+    b.rect(heelX - (s < 0 ? 1 : 0), 116, 2, 6, boot.sh2);
+    b.set(heelX, 117, boot.sh1);
+
+    // Scharf zulaufende Schuhspitze & Glanzkante
+    const tipX = footX + s * 7;
+    b.poly([
+      [footX - s * 1, 115],
+      [footX + s * 3, 116],
+      [tipX, 120],
+      [tipX - s * 1, 122],
+      [footX + s * 1, 121],
+      [footX - s * 1, 118],
+    ], boot.mid);
+    b.capsule(footX + s * 1, 121, 0.7, tipX - s * 1, 121.5, 0.7, boot.sh2);
+    b.capsule(footX + s * 1, 116.5, 0.7, tipX - s * 2, 119.5, 0.6, boot.hi1);
+    b.set(footX + s * 3, 117, boot.hi2);
+    b.set(tipX, 120, boot.sh1);
   }
 
-  // 3) Schwarzer Leder-Minirock mit Falten, Glanz & Silber-Kettengürtel
-  const fl = loudFlutter ? 3 : 0;
+  // 3) Cremefarbene Plisseebluse
   b.poly([
-    [cx - 10, 58], [cx + 10, 58],
-    [cx + 13 + fl, 74 - (loudFlutter ? 1 : 0)],
-    [cx, 75],
-    [cx - 13 - fl, 74 + (loudFlutter ? 1 : 0)],
-  ], lea.mid);
-  // Falten-Schatten & Leder-Glanzcluster
-  b.poly([[cx - 11 - fl, 64], [cx - 6, 61], [cx - 5, 74], [cx - 12 - fl, 74]], lea.sh1);
-  b.poly([[cx + 5, 61], [cx + 11 + fl, 64], [cx + 12 + fl, 74], [cx + 6, 74]], lea.sh1);
-  b.poly([[cx - 4, 61], [cx - 1, 61], [cx - 2, 73], [cx - 5, 73]], lea.hi1);
-  b.rect(cx - 3, 62, 1, 6, lea.hi2);
-  b.poly([[cx + 1, 62], [cx + 4, 62], [cx + 5, 72], [cx + 2, 72]], lea.hi1);
-  // Silberner Kettengürtel
-  b.rect(cx - 10, 58, 21, 2, lea.sh2);
-  for (let gx = cx - 9; gx <= cx + 9; gx += 3) {
-    b.set(gx, 58, sil.hi2);
-    b.set(gx + 1, 59, sil.mid);
-  }
-  b.poly([[cx + 5, 60], [cx + 7, 63], [cx + 5, 66]], sil.hi1);
-
-  // 4) Torso: Mesh/Band-Top, Choker & Oversized Mohair-Bomberjacke
-  b.poly([
-    [cx - 8, 32 + br], [cx + 8, 32 + br],
-    [cx + 9, 58], [cx - 9, 58],
+    [cx - 7, 31 + br], [cx + 7, 31 + br],
+    [cx + 8, 61], [cx - 8, 61],
   ], topR.mid);
-  b.rect(cx - 5, 34 + br, 10, 21, topR.hi1);
-  b.rect(cx - 4, 39 + br, 8, 6, pink.mid); // Band-Print
-  b.rect(cx - 3, 40 + br, 6, 3, pink.hi1);
-  // Choker am Hals
-  b.rect(cx - 3, 29 + br, 6, 2, lea.sh2);
-  b.set(cx, 29 + br, sil.hi2);
-
-  // Oversized Mohair-Bomber (links & rechts, mit Dither-Flausch)
-  for (const s of [-1, 1]) {
-    const x0 = s < 0 ? cx - 14 : cx + 4;
-    const wJ = 10;
-    b.ditherRect(x0, 31 + br, wJ, 25 - br, moh.mid, moh.hi1, 'sparse');
-    b.rect(x0 + (s < 0 ? 1 : 0), 31 + br, wJ - 2, 4, moh.hi1); // Schulterlicht
-    b.rect(x0 + (s < 0 ? 8 : 0), 33 + br, 2, 22 - br, moh.sh1); // Innenfalte
-    b.rect(x0, 55, wJ, 3, moh.sh2); // Bündchen
-    // Reißverschluss-Leiste
-    b.rect(s < 0 ? cx - 4 : cx + 3, 33 + br, 1, 22 - br, sil.mid);
+  b.rect(cx - 5, 32 + br, 10, 28, topR.hi1);
+  for (let px = cx - 4; px <= cx + 4; px += 2) {
+    b.rect(px, 34 + br, 1, 25 - br, topR.sh1);
   }
 
-  // 5) Arme & Hände (shame | hair_play | phone_look | normal)
+  // 4) Langer offener Wildledermantel mit Knöpfen (flattert bei loudFlutter)
+  const fl = loudFlutter ? 4 : 0;
+  for (const s of [-1, 1]) {
+    const innerTopX = cx + s * 4;
+    const innerBotX = cx + s * (4 + fl * 0.5);
+    const outerTopX = cx + s * 13;
+    const outerBotX = cx + s * (14 + fl);
+    b.poly([
+      [innerTopX, 32 + br], [outerTopX, 32 + br],
+      [outerBotX, 95], [innerBotX, 95],
+    ], coat.mid);
+    b.poly([
+      [innerTopX + s, 36 + br], [innerTopX + s * 5, 36 + br],
+      [innerBotX + s * 5, 93], [innerBotX + s, 93],
+    ], s < 0 ? coat.hi1 : coat.sh1);
+    b.rect(outerTopX - (s > 0 ? 2 : 0), 34 + br, 2, 22 - br, coat.sh1);
+  }
+  for (const by of [47, 58, 69, 80]) {
+    b.rect(cx - 5, by, 2, 2, coat.sh2);
+    b.set(cx - 5, by, sil.mid);
+  }
+
+  // 5) Großer Kunstfell-Schalkragen mit Dither-Textur
+  for (const s of [-1, 1]) {
+    const pts = s < 0
+      ? [[cx - 15, 29 + br], [cx - 3, 28 + br], [cx - 4, 44 + br], [cx - 14, 38 + br]]
+      : [[cx + 3, 28 + br], [cx + 15, 29 + br], [cx + 14, 38 + br], [cx + 4, 44 + br]];
+    b.poly(pts, fur.mid);
+    const xMin = s < 0 ? cx - 14 : cx + 5;
+    b.ditherRect(xMin, 30 + br, 9, 10, fur.hi1, fur.sh1, 'sparse');
+    b.rect(xMin + 1, 30 + br, 7, 3, fur.hi2);
+    b.set(cx + s * 15, 32 + br, fur.hi1);
+    b.set(cx + s * 15, 35 + br, fur.mid);
+    b.set(cx + s * 14, 39 + br, fur.hi1);
+  }
+
+  const drawCuffAndHand = (hx, hy, handDx, smallCuff) => {
+    const cw = smallCuff ? 3.2 : 4.2;
+    b.ellipse(hx, hy, cw, 3.3, fur);
+    b.ditherRect(hx - 3, hy - 2, 6, 4, fur.hi1, fur.sh1, 'sparse');
+    b.set(hx - 2, hy - 2, fur.hi2);
+    b.rect(hx - 3, hy + 2, 6, 2, topR.hi2);
+    b.set(hx - 2, hy + 3, topR.sh1);
+    b.set(hx + 1, hy + 3, topR.sh1);
+    b.ellipse(hx + (handDx || 0), hy + 5.5, 2.3, 2.8, sk);
+  };
+
+  // 6) Arme mit Fellmanschetten & weißen Rüschenbündchen
   if (mood === 'shame') {
     for (const s of [-1, 1]) {
-      b.capsule(cx + s * 13, 34 + br, 3.2, cx + s * 14, 44 + br, 2.8, moh);
-      b.capsule(cx + s * 14, 44 + br, 2.8, cx + s * 6, 23 + br, 2.4, moh);
-      b.ellipse(cx + s * 5, 19 + br, 3.2, 4, sk);
+      b.capsule(cx + s * 13, 34 + br, 3.2, cx + s * 16, 42 + br, 2.9, coat);
+      b.capsule(cx + s * 16, 42 + br, 2.9, cx + s * 7, 25 + br, 2.5, coat);
+      b.ellipse(cx + s * 8, 26 + br, 3.6, 2.7, fur);
+      b.set(cx + s * 8, 25 + br, fur.hi2);
+      b.ellipse(cx + s * 5, 20 + br, 3.0, 3.8, sk);
     }
   } else if (mood === 'hair_play') {
-    // Linker Arm entspannt, rechter Arm spielt mit der pinken Haarsträhne
-    b.capsule(cx - 13, 34 + br, 3.3, cx - 15, 46 + br, 3.0, moh);
-    b.capsule(cx - 15, 46 + br, 3.0, cx - 14, 57 + br, 2.4, moh);
-    b.ellipse(cx - 14, 60 + br, 2.4, 3.2, sk);
-    b.capsule(cx + 13, 34 + br, 3.2, cx + 17, 40 + br, 2.8, moh);
-    b.capsule(cx + 17, 40 + br, 2.8, cx + 12, 26 + br, 2.3, moh);
-    b.ellipse(cx + 11, 25 + br, 2.3, 2.8, sk);
+    b.capsule(cx - 13, 34 + br, 3.3, cx - 15, 45 + br, 3.0, coat);
+    b.capsule(cx - 15, 45 + br, 3.0, cx - 14, 52 + br, 2.5, coat);
+    drawCuffAndHand(cx - 14, 53 + br, 0);
+    b.capsule(cx + 13, 34 + br, 3.2, cx + 17, 40 + br, 2.8, coat);
+    b.capsule(cx + 17, 40 + br, 2.8, cx + 12, 27 + br, 2.4, coat);
+    b.ellipse(cx + 13, 28 + br, 3.5, 2.6, fur);
+    b.set(cx + 13, 27 + br, fur.hi2);
+    b.ellipse(cx + 11, 24 + br, 2.3, 2.7, sk);
   } else if (mood === 'phone_look') {
-    // Beide Hände halten das leuchtende Handy vor der Brust
     for (const s of [-1, 1]) {
-      b.capsule(cx + s * 13, 34 + br, 3.2, cx + s * 13, 44 + br, 2.8, moh);
-      b.capsule(cx + s * 13, 44 + br, 2.8, cx + s * 5, 42 + br, 2.3, moh);
-      b.ellipse(cx + s * 4, 42 + br, 2.3, 2.5, sk);
+      b.capsule(cx + s * 13, 34 + br, 3.2, cx + s * 15, 43 + br, 2.8, coat);
+      b.capsule(cx + s * 15, 43 + br, 2.8, cx + s * 7, 39 + br, 2.4, coat);
+      b.ellipse(cx + s * 8, 41 + br, 3.6, 2.8, fur);
+      b.set(cx + s * 8, 40 + br, fur.hi2);
+      b.rect(cx + s * 6 - 1, 38 + br, 3, 2, topR.hi2);
+      b.ellipse(cx + s * 4, 38 + br, 2.1, 2.3, sk);
     }
-    b.rect(cx - 3, 36 + br, 6, 9, [26, 20, 34]);
-    b.rect(cx - 2, 37 + br, 4, 7, hex2rgb('#8fe5ff'));
-    b.set(cx - 1, 38 + br, [255, 255, 255]);
+    b.rect(cx - 3, 31 + br, 6, 10, hex2rgb('#34496e'));
+    b.rect(cx - 2, 32 + br, 4, 8, hex2rgb('#46608f'));
+    b.rect(cx, 32 + br, 3, 3, hex2rgb('#1f2638'));
+    b.set(cx + 1, 33 + br, hex2rgb('#96c2ff'));
   } else if (mood === 'wipe_a' || mood === 'wipe_b') {
-    // Linker Arm an der Hüfte; rechter Arm wird nach dem Gesicht/Haar gezeichnet (vor der Stirn)
-    b.capsule(cx - 13, 34 + br, 3.3, cx - 15, 45 + br, 2.9, moh);
-    b.capsule(cx - 15, 45 + br, 2.9, cx - 11, 56 + br, 2.3, moh);
-    b.ellipse(cx - 11, 58 + br, 2.3, 2.7, sk);
-    b.capsule(cx + 13, 34 + br, 3.2, cx + 17, 29 + br, 2.8, moh);
+    b.capsule(cx - 13, 34 + br, 3.3, cx - 15, 44 + br, 2.9, coat);
+    b.capsule(cx - 15, 44 + br, 2.9, cx - 12, 52 + br, 2.4, coat);
+    drawCuffAndHand(cx - 12, 52 + br, 0, true);
+    b.capsule(cx + 13, 34 + br, 3.2, cx + 17, 29 + br, 2.8, coat);
+  } else if (mood === 'cheer') {
+    // Rechten Arm fröhlich hochheben, linker Arm locker in die Hüfte gestützt
+    b.capsule(cx - 13, 34 + br, 3.3, cx - 16, 44 + br, 2.9, coat);
+    b.capsule(cx - 16, 44 + br, 2.9, cx - 12, 52 + br, 2.4, coat);
+    drawCuffAndHand(cx - 12, 52 + br, 0, true);
+    b.capsule(cx + 13, 34 + br, 3.2, cx + 19, 25 + br, 2.9, coat);
+    b.capsule(cx + 19, 25 + br, 2.9, cx + 17, 13 + br, 2.4, coat);
+    b.ellipse(cx + 17, 14 + br, 3.6, 2.7, fur);
+    b.ditherRect(cx + 14, 12 + br, 6, 3, fur.hi1, fur.sh1, 'sparse');
+    b.rect(cx + 15, 10 + br, 5, 2, topR.hi2);
+    b.ellipse(cx + 17, 8 + br, 2.6, 3.0, sk);
+    b.set(cx + 19, 7 + br, sk.hi1);
   } else {
     const ain = sq * 1.5;
     for (const s of [-1, 1]) {
       const shX = cx + s * 13;
       const elX = cx + s * (15 - ain);
       const haX = cx + s * (14 - ain);
-      b.capsule(shX, 34 + br, 3.3, elX, 46 + br, 3.1, moh);
-      b.capsule(elX, 46 + br, 3.0, haX, 57 + br, 2.4, moh);
-      // Flausch-Dither am Ärmel
-      b.set(elX + s, 42 + br, moh.hi1);
-      b.set(elX, 48 + br, moh.hi2);
-      // Hand + Finger + Silberring
-      b.ellipse(haX, 60 + br, 2.4, 3.2, sk);
-      b.set(haX, 61 + br, sil.hi2);
+      b.capsule(shX, 34 + br, 3.3, elX, 45 + br, 3.1, coat);
+      b.capsule(elX, 45 + br, 3.0, haX, 51 + br, 2.6, coat);
+      drawCuffAndHand(haX, 52 + br, 0);
     }
   }
 
-  // 6) Nieten-Umhängetasche quer über Oberkörper + Plüsch-Anhänger
-  for (let t = 0; t <= 16; t++) {
-    const sx = cx - 7 + t * 1.15;
-    const sy = 33 + br + t * 1.6;
-    b.rect(sx, sy, 2, 2, lea.sh2);
-    if (t % 3 === 0) b.set(sx, sy, sil.hi2);
-  }
-  b.poly([[cx + 10, 56], [cx + 19, 55], [cx + 20, 66], [cx + 11, 67]], lea.mid);
-  b.rect(cx + 11, 57, 7, 4, lea.hi1);
-  b.rect(cx + 11, 60, 1, 1, sil.hi2);
-  b.rect(cx + 14, 60, 1, 1, sil.hi2);
-  b.rect(cx + 17, 60, 1, 1, sil.hi2);
-  // Pinker Plüsch-Anhänger
-  b.ellipse(cx + 19, 64, 2.8, 3.2, pink);
+  // 7) Schwarze glänzende Hobo-Tasche mit geflochtenem Henkel in der Armbeuge
+  b.capsule(cx + 14, 42 + br, 1.5, cx + 19, 53, 1.5, bag);
+  b.capsule(cx + 17, 46 + br, 1.4, cx + 21, 55, 1.4, bag);
+  for (let sy = 43 + br; sy <= 53; sy += 3) b.set(cx + 16, sy, bag.hi1);
+  b.poly([[cx + 14, 54], [cx + 24, 53], [cx + 25, 63], [cx + 15, 64]], bag.mid);
+  b.ellipse(cx + 19, 61, 4.8, 4.2, bag);
+  b.rect(cx + 16, 56, 5, 2, bag.hi2);
+  b.rect(cx + 18, 60, 4, 2, bag.hi1);
+  b.rect(cx + 15, 65, 8, 2, bag.sh2);
+  b.set(cx + 17, 65, bag.hi1);
+  b.set(cx + 21, 65, bag.hi1);
+  b.rect(cx + 24, 54, 2, 4, bag.sh2);
 
-  // 7) Hals & Kopf (fein modelliert mit weichem Wangenlicht)
+  // 8) Hals & Gesicht
   b.rect(cx - 2, 26 + br, 5, 6, sk.sh1);
   b.rect(cx - 2, 26 + br, 5, 2, sk.sh2);
-  b.ellipse(cx, 18 + br, 7.5, 9, sk);
-  b.ellipse(cx - 1, 17 + br, 5.5, 6.5, sk.mid);
+  b.ellipse(cx, 18 + br, 7.3, 8.8, sk);
+  b.ellipse(cx - 1, 17 + br, 5.4, 6.4, sk.mid);
   b.rect(cx - 4, 13 + br, 7, 4, sk.hi1);
-  b.rect(cx - 1, 26 + br, 3, 1, sk.sh1);
 
-  // 8) Ausdrucksvolles Gesicht (Nam-Pixel Augen + Majgulf Lippen/Schatten)
   const fy = 17 + br;
   if (mood === 'shame') {
-    b.rect(cx - 6, fy + 2, 3, 2, pink.mid);
-    b.rect(cx + 3, fy + 2, 3, 2, pink.mid);
+    b.rect(cx - 6, fy + 2, 3, 2, hex2rgb('#e87888'));
+    b.rect(cx + 3, fy + 2, 3, 2, hex2rgb('#e87888'));
   } else if (mood === 'relief') {
-    // Glücklich geschlossene Wimpernbögen + Rouge + Lächeln
     b.rect(cx - 5, fy + 1, 3, 1, hair.sh2);
     b.rect(cx + 2, fy + 1, 3, 1, hair.sh2);
-    b.rect(cx - 6, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.45));
-    b.rect(cx + 3, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.45));
-    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
-    b.rect(cx - 1, fy + 7, 2, 1, hex2rgb('#e06370'));
+    b.rect(cx - 6, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.4));
+    b.rect(cx + 3, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.4));
+    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b84c56'));
   } else if (mood === 'sneak') {
-    // Unschuldig zur Seite schauende Augen + hochgezogene Braue + schmale Lippen
-    b.rect(cx - 5, fy - 1, 4, 3, [245, 245, 250]);
-    b.rect(cx + 1, fy - 1, 4, 3, [245, 245, 250]);
-    b.rect(cx - 3, fy, 2, 2, hex2rgb('#3b4f6e'));
-    b.rect(cx + 3, fy, 2, 2, hex2rgb('#3b4f6e'));
+    b.rect(cx - 5, fy - 1, 4, 3, [248, 246, 245]);
+    b.rect(cx + 1, fy - 1, 4, 3, [248, 246, 245]);
+    b.rect(cx - 3, fy, 2, 2, hex2rgb('#4a5c46'));
+    b.rect(cx + 3, fy, 2, 2, hex2rgb('#4a5c46'));
     b.set(cx - 3, fy, [255, 255, 255]);
     b.set(cx + 3, fy, [255, 255, 255]);
     b.rect(cx - 5, fy - 2, 4, 1, hair.sh2);
     b.rect(cx + 1, fy - 3, 4, 1, hair.sh2);
-    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#a83c48'));
+    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#ad4c58'));
   } else if (mood === 'panic') {
-    // Weite Augen, kleiner Schockmund, Schweißtropfen
     b.rect(cx - 6, fy - 1, 4, 4, [250, 250, 255]);
     b.rect(cx + 2, fy - 1, 4, 4, [250, 250, 255]);
-    b.rect(cx - 5, fy, 2, 2, hex2rgb('#262c3d'));
-    b.rect(cx + 3, fy, 2, 2, hex2rgb('#262c3d'));
+    b.rect(cx - 5, fy, 2, 2, hex2rgb('#2d382c'));
+    b.rect(cx + 3, fy, 2, 2, hex2rgb('#2d382c'));
     b.set(cx - 5, fy, [255, 255, 255]);
     b.set(cx + 3, fy, [255, 255, 255]);
-    b.rect(cx - 1, fy + 5, 3, 3, hex2rgb('#701e2b'));
-    // Schweißtropfen
+    b.rect(cx - 1, fy + 5, 3, 3, hex2rgb('#702430'));
     b.rect(cx + 7, fy - 2, 2, 4, hex2rgb('#7fd0ff'));
     b.set(cx + 7, fy - 2, [255, 255, 255]);
   } else if (mood === 'strain') {
@@ -237,70 +257,72 @@ function drawPlayerFrame(mood, loudFlutter) {
     b.rect(cx - 8, fy - 2, 2, 4, hex2rgb('#7fd0ff'));
     b.set(cx - 8, fy - 2, [255, 255, 255]);
   } else if (mood === 'phone_look') {
-    // Blick aufs Handy nach unten + leichter Handy-Lichtschimmer
     b.rect(cx - 5, fy, 3, 2, [248, 246, 245]);
     b.rect(cx + 2, fy, 3, 2, [248, 246, 245]);
-    b.rect(cx - 4, fy + 1, 2, 1, hex2rgb('#394c42'));
-    b.rect(cx + 2, fy + 1, 2, 1, hex2rgb('#394c42'));
+    b.rect(cx - 4, fy + 1, 2, 1, hex2rgb('#4a5c46'));
+    b.rect(cx + 2, fy + 1, 2, 1, hex2rgb('#4a5c46'));
     b.rect(cx - 5, fy - 2, 3, 1, hair.sh2);
     b.rect(cx + 2, fy - 2, 3, 1, hair.sh2);
-    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
-    b.set(cx - 2, fy + 4, hex2rgb('#b8efff'));
-    b.set(cx + 2, fy + 4, hex2rgb('#b8efff'));
+    b.rect(cx - 2, fy + 5, 4, 1, hex2rgb('#b85560'));
   } else if (mood === 'wipe_a' || mood === 'wipe_b') {
-    // Erleichtertes Zwinkern/Lächeln beim Abwischen
     b.rect(cx - 5, fy + 1, 3, 1, hair.sh2);
     b.rect(cx + 2, fy + 1, 3, 1, hair.sh2);
-    b.rect(cx - 6, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.45));
-    b.rect(cx + 3, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.45));
-    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
-    b.rect(cx - 1, fy + 7, 2, 1, hex2rgb('#e06370'));
+    b.rect(cx - 6, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.4));
+    b.rect(cx + 3, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.4));
+    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b84c56'));
   } else if (mood === 'look_train') {
-    // Zur Seite/nach oben Richtung Gleis blicken + entspanntes Lächeln
     b.rect(cx - 5, fy - 1, 3, 3, [248, 246, 245]);
     b.rect(cx + 2, fy - 1, 3, 3, [248, 246, 245]);
-    b.rect(cx - 3, fy - 1, 2, 2, hex2rgb('#394c42'));
-    b.rect(cx + 3, fy - 1, 2, 2, hex2rgb('#394c42'));
+    b.rect(cx - 3, fy - 1, 2, 2, hex2rgb('#4a5c46'));
+    b.rect(cx + 3, fy - 1, 2, 2, hex2rgb('#4a5c46'));
     b.set(cx - 3, fy - 1, [255, 255, 255]);
     b.set(cx + 3, fy - 1, [255, 255, 255]);
     b.rect(cx - 5, fy - 2, 3, 1, hair.sh2);
     b.rect(cx + 2, fy - 2, 3, 1, hair.sh2);
-    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
+    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b85560'));
+  } else if (mood === 'cheer') {
+    // Überglückliches Zwinkern/Lachen & rote Wangen
+    b.rect(cx - 5, fy, 3, 1, hair.sh2);
+    b.rect(cx + 2, fy, 3, 1, hair.sh2);
+    b.set(cx - 4, fy - 1, hair.sh2);
+    b.set(cx + 3, fy - 1, hair.sh2);
+    b.rect(cx - 6, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.5));
+    b.rect(cx + 3, fy + 3, 3, 2, mix(sk.mid, [255, 110, 130], 0.5));
+    b.rect(cx - 2, fy + 5, 5, 2, [250, 246, 245]);
+    b.rect(cx - 2, fy + 7, 5, 1, hex2rgb('#b84c56'));
   } else {
-    // Normal: detaillierte 2×3-px-Augen mit Glanzpunkt + schattierte Lippen
     b.rect(cx - 5, fy - 1, 3, 3, [248, 246, 245]);
     b.rect(cx + 2, fy - 1, 3, 3, [248, 246, 245]);
-    b.rect(cx - 4, fy - 1, 2, 3, hex2rgb('#394c42'));
-    b.rect(cx + 2, fy - 1, 2, 3, hex2rgb('#394c42'));
+    b.rect(cx - 4, fy - 1, 2, 3, hex2rgb('#4a5c46'));
+    b.rect(cx + 2, fy - 1, 2, 3, hex2rgb('#4a5c46'));
     b.set(cx - 4, fy - 1, [255, 255, 255]);
     b.set(cx + 2, fy - 1, [255, 255, 255]);
     b.rect(cx - 5, fy - 2, 3, 1, hair.sh2);
     b.rect(cx + 2, fy - 2, 3, 1, hair.sh2);
     b.set(cx, fy + 3, sk.sh1);
-    b.rect(cx - 2, fy + 6, 4, 1, hex2rgb('#b83b4a'));
-    b.rect(cx - 1, fy + 7, 2, 1, hex2rgb('#e06370'));
+    b.rect(cx - 2, fy + 5, 4, 1, hex2rgb('#b85560'));
+    b.rect(cx - 1, fy + 6, 2, 1, hex2rgb('#db7b84'));
   }
 
-  // 9) Wuscheliger Pony, seitliche Strähnen, goldene Ohrringe & pinke ovale Sonnenbrille
-  b.ellipse(cx, 10 + br, 8.5, 4.5, hair);
-  b.poly([[cx - 9, 11 + br], [cx - 6, 11 + br], [cx - 6, 26 + br], [cx - 10, 24 + br]], hair.mid);
-  b.poly([[cx + 6, 11 + br], [cx + 9, 11 + br], [cx + 10, 24 + br], [cx + 6, 26 + br]], hair.mid);
-  // Glanzband quer über den Scheitel
-  b.rect(cx - 5, 9 + br, 8, 1, hair.hi1);
-  // Ohrringe (Gold)
+  // 9) Mittelscheitel, seitliche Curtain Bangs & goldene Creolen
+  b.ellipse(cx, 10 + br, 9.2, 3.4, hair.mid);
+  b.poly([[cx - 9, 9 + br], [cx - 1, 10 + br], [cx - 2, 15 + br], [cx - 10, 21 + br]], hair.mid);
+  b.poly([[cx + 1, 10 + br], [cx + 9, 9 + br], [cx + 10, 21 + br], [cx + 2, 15 + br]], hair.mid);
+  b.poly([[cx - 10, 14 + br], [cx - 6, 14 + br], [cx - 7, 30 + br], [cx - 11, 29 + br]], hair.mid);
+  b.poly([[cx + 6, 14 + br], [cx + 10, 14 + br], [cx + 11, 29 + br], [cx + 7, 30 + br]], hair.mid);
+  b.rect(cx - 6, 9 + br, 5, 2, hair.hi1);
+  b.rect(cx + 1, 9 + br, 5, 2, hair.hi1);
+  b.rect(cx, 8 + br, 1, 3, hair.sh2);
+  b.set(cx, 11 + br, sk.mid);
+  b.rect(cx - 8, 17 + br, 1, 9, hair.hi2);
+  b.rect(cx + 7, 17 + br, 1, 9, hair.hi2);
   b.rect(cx - 8, 20 + br, 1, 3, hex2rgb('#f5c94c'));
   b.rect(cx + 7, 20 + br, 1, 3, hex2rgb('#f5c94c'));
-  // Pinke ovale Sonnenbrille hochgeschoben
-  b.rect(cx - 7, 7 + br, 14, 4, lea.sh2);
-  b.rect(cx - 6, 8 + br, 5, 2, pink.mid);
-  b.rect(cx + 1, 8 + br, 5, 2, pink.mid);
-  b.set(cx - 5, 8 + br, pink.hi2);
-  b.set(cx + 2, 8 + br, pink.hi2);
 
   if (mood === 'wipe_a' || mood === 'wipe_b') {
-    // Unterarm + Handrücken sichtbar VOR der Stirn (Schweiß abwischen)
     const hx = mood === 'wipe_a' ? cx - 1 : cx + 5;
-    b.capsule(cx + 17, 29 + br, 2.7, hx + 4, 14 + br, 2.2, moh);
+    b.capsule(cx + 17, 29 + br, 2.7, hx + 4, 14 + br, 2.2, coat);
+    b.ellipse(hx + 4, 15 + br, 2.9, 2.2, fur);
     b.ellipse(hx, 13 + br, 3.4, 2.1, sk);
     b.rect(hx + (mood === 'wipe_a' ? 5 : -6), 12 + br, 3, 1, sil.hi2);
     b.set(cx + (mood === 'wipe_a' ? 7 : 9), 15 + br, hex2rgb('#7fd0ff'));
@@ -316,7 +338,7 @@ function buildPlayerSheet() {
     ['normal', false], ['strain', false], ['panic', false],
     ['relief', false], ['sneak', false], ['shame', false], ['relief', true],
     ['hair_play', false], ['phone_look', false], ['look_train', false],
-    ['wipe_a', false], ['wipe_b', false],
+    ['wipe_a', false], ['wipe_b', false], ['cheer', false],
   ];
   const sheet = new PixBuf(FW * moods.length, FH);
   moods.forEach(([m, fl], i) => sheet.blit(drawPlayerFrame(m, fl), i * FW, 0));

@@ -3,7 +3,7 @@
   'use strict';
   const G = window.G;
 
-  let ctx = null, master = null, brown = null, white = null, voice = null;
+  let ctx = null, master = null, brown = null, white = null, voice = null, hiss = null;
   let muted = G.storage.get('gazKacagi.muted', '0') === '1';
   const VOLUME = 0.8;
 
@@ -164,11 +164,83 @@
     [v.osc, v.flutter, v.amOsc, v.n].forEach((o) => o.stop(end));
   }
 
+  /* ---------- Leiser Gasleck-Zischton ("pissss") ---------- */
+  function startHiss(intensity) {
+    if (!ok() || hiss) return;
+    const t = ctx.currentTime;
+    const lvl = 0.08 + 0.09 * (intensity || 0.5);
+
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(lvl, t + 0.045);
+
+    const src = ctx.createBufferSource();
+    src.buffer = white;
+    src.loop = true;
+
+    const hi = ctx.createBiquadFilter();
+    hi.type = 'bandpass';
+    hi.frequency.value = 4600 + 1600 * (intensity || 0.5);
+    hi.Q.value = 2.2;
+
+    const mid = ctx.createBiquadFilter();
+    mid.type = 'bandpass';
+    mid.frequency.value = 2000 + 600 * (intensity || 0.5);
+    mid.Q.value = 3.0;
+    const midGain = ctx.createGain();
+    midGain.gain.value = 0.45;
+
+    // Leichte Druckschwankung im Gasstrahl
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = G.rand(6, 10);
+    const lfoDepth = ctx.createGain();
+    lfoDepth.gain.value = 420;
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(hi.frequency);
+
+    src.connect(hi);
+    src.connect(mid);
+    hi.connect(out);
+    mid.connect(midGain);
+    midGain.connect(out);
+    out.connect(master);
+
+    src.start(t, Math.random());
+    lfo.start(t);
+    hiss = { out, src, lfo, hi, mid };
+  }
+
+  function updateHiss(intensity) {
+    if (!hiss || !ok()) return;
+    const t = ctx.currentTime, h = hiss;
+    h.hi.frequency.setTargetAtTime(4400 + 1800 * (intensity || 0.5) + G.rand(-180, 180), t, 0.06);
+    h.mid.frequency.setTargetAtTime(1900 + 700 * (intensity || 0.5), t, 0.08);
+    h.out.gain.setTargetAtTime(0.08 + 0.09 * (intensity || 0.5), t, 0.08);
+  }
+
+  function stopHiss() {
+    if (!hiss || !ok()) {
+      hiss = null;
+      return;
+    }
+    const h = hiss;
+    hiss = null;
+    const t = ctx.currentTime;
+    h.out.gain.cancelScheduledValues(t);
+    h.out.gain.setValueAtTime(Math.max(0.0001, h.out.gain.value), t);
+    h.out.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    const end = t + 0.16;
+    [h.src, h.lfo].forEach((o) => o.stop(end));
+  }
+
   G.Audio = {
     init,
     startFart,
     updateFart,
     stopFart,
+    startHiss,
+    updateHiss,
+    stopHiss,
     hmm() {
       tone('triangle', 230, 170, 0.4, 0.22);
       tone('sine', 460, 340, 0.4, 0.05);

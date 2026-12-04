@@ -21,10 +21,6 @@
     return lines;
   }
 
-  function rectsOverlap(a, b) {
-    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-  }
-
   class DialogManager {
     constructor() {
       this.list = [];
@@ -59,10 +55,11 @@
       const str = String(text);
       const sc = kind === 'shout' && str.length <= 14 ? 3 : 2;
       const lines = wrapLines(str, sc === 3 ? 13 : 25);
-      const rate = kind === 'shout' ? 24 : kind === 'whisper' ? 14 : 17;
+      const rate = o.rate || (kind === 'shout' ? 20 : kind === 'whisper' ? 13 : 15);
       const punct = (str.match(/[,.!?]/g) || []).length;
       const typeDur = (str.length + punct * 0.6) / rate;
-      const baseLife = o.life !== undefined ? o.life : 2.6;
+      const baseLife = o.life !== undefined ? o.life : 2.8;
+      const delay = Math.max(0, o.delay || 0);
       const b = {
         speaker,
         text: str,
@@ -73,15 +70,20 @@
         color: o.color || (kind === 'thought' ? '#354a6b' : '#1b1b1b'),
         pitch: o.pitch || speaker.pitch || 440,
         // Genug Lesezeit nach Ende der Tipp-Animation garantieren
-        life: o.final ? 0 : Math.max(baseLife, typeDur + 1.8),
+        life: o.final ? 0 : Math.max(baseLife, typeDur + 2.2),
         final: !!o.final,
+        delay,
+        shouted: false,
         t: 0,
         chars: 0,
         charAcc: 0,
         rate,
         quiet: !!o.quiet,
       };
-      if (kind === 'shout' && !b.quiet) G.Audio.blip(b.pitch * 1.25);
+      if (delay <= 0 && kind === 'shout' && !b.quiet) {
+        b.shouted = true;
+        G.Audio.blip(b.pitch * 1.25);
+      }
       this.list.push(b);
       return b;
     }
@@ -89,6 +91,14 @@
     update(dt) {
       for (let i = this.list.length - 1; i >= 0; i--) {
         const b = this.list[i];
+        if (b.delay > 0) {
+          b.delay = Math.max(0, b.delay - dt);
+          if (b.delay <= 0 && b.kind === 'shout' && !b.shouted && !b.quiet) {
+            b.shouted = true;
+            G.Audio.blip(b.pitch * 1.25);
+          }
+          continue;
+        }
         b.t += dt;
         if (b.chars < b.text.length) {
           b.charAcc += dt * b.rate;
@@ -107,19 +117,26 @@
       }
     }
 
-    /** Alle offenen Blasen nach Y sortiert und überlappungsfrei auf UI-Ebene zeichnen */
+    /** Alle offenen Blasen sortiert und garantiert überlappungsfrei auf UI-Ebene zeichnen */
     draw(ctx) {
-      if (!this.list.length) return;
-      const items = this.list.slice().sort((a, b) => a.speaker.y - b.speaker.y);
+      const active = this.list.filter((b) => b.delay <= 0);
+      if (!active.length) return;
+      const items = active.sort((a, b) => (a.speaker.y - b.speaker.y) || (a.speaker.x - b.speaker.x));
       const placed = [];
 
-      // Schutzboxen: Gesicht/Körper der Spielerin, DB-Anzeiger & HUD-Ecken
+      // Schutzboxen: HUD-Ecken, NEUKÖLLN-Schild/DB-Anzeiger & Gesicht der Spielerin
       const playerFace = { x: G.ZONE.x - 42, y: G.FLOOR_Y - 196, w: 84, h: 196 };
       const hudBoxes = [
         { x: 10, y: 10, w: 230, h: 78 },
         { x: G.W - 224, y: 10, w: 214, h: 78 },
-        { x: 314, y: 110, w: 332, h: 44 },
+        { x: 310, y: 12, w: 340, h: 146 },
       ];
+
+      const overlapArea = (a, b) => {
+        const ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+        const oy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+        return ox * oy;
+      };
 
       for (const b of items) {
         let maxW = 0;
@@ -130,45 +147,51 @@
         const w = Math.max(56, maxW + padX * 2);
         const h = b.lines.length * lineH - 4 + padY * 2;
         const tagH = b.tag ? 14 : 0;
+        const bw = w, bh = h + tagH;
 
         const sx = b.speaker.x;
         const sy = b.speaker.y - (b.speaker.headH || 178);
-        let x = Math.round(G.clamp(sx - w / 2, 12, G.W - w - 12));
-        let y = Math.round(sy - h - 12);
+        const ix = Math.round(G.clamp(sx - bw / 2, 12, G.W - bw - 12));
+        const iy = Math.round(G.clamp(sy - bh - 12, 12, 340 - bh));
 
-        const box = { x, y: y - tagH, w, h: h + tagH };
-        // Spielerin-Gesicht nicht verdecken (außer eigene Gedankenblase über ihrem Kopf)
-        if (b.speaker.x !== G.ZONE.x || b.speaker.y !== G.ZONE.y) {
-          if (rectsOverlap(box, playerFace)) {
-            box.y = Math.min(box.y, playerFace.y - box.h - 6);
-          }
-        }
-        // HUD oben links/rechts meiden
-        for (const hb of hudBoxes) {
-          if (rectsOverlap(box, hb)) box.y = hb.y + hb.h + 6;
-        }
-        // Andere Blasen nach oben oder seitlich verschieben
-        for (let tries = 0; tries < 6; tries++) {
-          let hit = null;
-          for (const p of placed) {
-            if (rectsOverlap(box, p)) {
-              hit = p;
-              break;
-            }
-          }
-          if (!hit) break;
-          if (hit.y - box.h - 8 >= 12) {
-            box.y = hit.y - box.h - 8;
-          } else {
-            const shift = (box.x + box.w / 2 < G.W / 2) ? (hit.x + hit.w + 8 - box.x) : (hit.x - box.w - 8 - box.x);
-            box.x = G.clamp(box.x + shift, 12, G.W - box.w - 12);
-          }
-        }
-        box.x = Math.round(G.clamp(box.x, 12, G.W - box.w - 12));
-        box.y = Math.round(G.clamp(box.y, 12, G.H - box.h - 16));
-        placed.push(box);
+        const guards = hudBoxes.slice();
+        if (b.speaker.x !== G.ZONE.x || b.speaker.y !== G.ZONE.y) guards.push(playerFace);
+        for (const p of placed) guards.push({ x: p.x - 8, y: p.y - 8, w: p.w + 16, h: p.h + 16 });
 
-        this.drawOne(ctx, b, box.x, box.y + tagH, w, h, sx, sy);
+        const cands = [[ix, iy]];
+        for (const g of guards) {
+          cands.push([ix, g.y - bh - 8]);
+          cands.push([ix, g.y + g.h + 8]);
+          cands.push([g.x - bw - 8, iy]);
+          cands.push([g.x + g.w + 8, iy]);
+        }
+        for (const dy of [-46, -92, 42, -138, 86]) {
+          for (const dx of [0, -90, 90, -180, 180, -270, 270]) {
+            cands.push([ix + dx, iy + dy]);
+          }
+        }
+
+        let best = { x: ix, y: iy, w: bw, h: bh }, bestPen = Infinity;
+        for (const [cx0, cy0] of cands) {
+          const cand = {
+            x: Math.round(G.clamp(cx0, 12, G.W - bw - 12)),
+            y: Math.round(G.clamp(cy0, 12, 355 - bh)),
+            w: bw,
+            h: bh,
+          };
+          let area = 0;
+          for (const g of guards) area += overlapArea(cand, g);
+          const dist = Math.abs(cand.x - ix) + Math.abs(cand.y - iy) * 1.3;
+          const pen = area * 10000 + dist;
+          if (pen < bestPen) {
+            bestPen = pen;
+            best = cand;
+            if (area === 0 && dist === 0) break;
+          }
+        }
+        placed.push(best);
+
+        this.drawOne(ctx, b, best.x, best.y + tagH, w, h, sx, sy);
       }
     }
 

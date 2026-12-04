@@ -109,12 +109,11 @@
     triggerScapegoat(sandler, fromSmell) {
       this.score += 500;
       this.blameSlow = 0.6;
-      this.blameGrace = fromSmell ? 2.4 : 1.4;
-      if (fromSmell) {
-        this.suspicion = Math.max(0, this.suspicion - 0.35);
-        this.player.smell *= 0.4;
-      }
+      this.blameGrace = 2.6;
+      this.suspicion = Math.max(0, this.suspicion - 0.55);
+      this.player.smell *= 0.25;
       this.crowd.triggerScapegoat(sandler, this.time, false);
+      this.player.cheer(0.95);
       this.fx.text(sandler.x + 24, G.FLOOR_Y - 140, 'SÜNDENBOCK +500', { color: '#ffd23f', size: 24, life: 1.5 });
       G.Audio.blame();
     }
@@ -247,12 +246,13 @@
         }
       }
 
-      if (this.sniffing) {
+      const smelled = !this.trains.covering && this.player.smell > 0.05 && this.crowd.anyInSmell(this.player.smellR);
+      if (this.sniffing || smelled) {
         if (this.blameGrace <= 0) {
           const sg = this.crowd.scapegoat();
           if (sg) {
             this.triggerScapegoat(sg, true);
-          } else {
+          } else if (this.sniffing) {
             this.suspicion += (this.player.smell - 0.05) * 1.2 * dt;
           }
         }

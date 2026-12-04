@@ -39,9 +39,17 @@ G.Sprites.ready(() => {
   g3.trains.state='idle'; g3.trains.echo=0; g3.trains.timer=99; g3.player.pressure=0.22;
   sim(g3,0.65,'loud'); sim(g3,0.55,null); g3.draw();
 
+  // 4) Sündenbock + Jubel: Alle zeigen auf den Sandler ("SCHEISS KAPITALISMUS!"), sie jubelt mit erhobener Hand
+  let g4=new G.Game(mk(),{}); g4.start(); sim(g4,9,null); g4.crowd.list.length=0; g4.crowd.spawnT=99;
+  let sd4=g4.crowd.spawn(3,'homeless'); sd4.x=360; sd4.hasDog=true; sd4.dogX=310;
+  let ty4=g4.crowd.spawn(3,{sheet:'npc_teyze3',role:'teyze',label:'TEYZE',group:'elder_immigrant',pitch:505,slow:true}); ty4.x=565; ty4.face=-1; ty4.waitT=99;
+  let rp4=g4.crowd.spawn(3,{sheet:'npc_rapper',role:'rapper',label:'RAPPER',group:'young',pitch:325,eatAnim:true}); rp4.x=635; rp4.face=-1; rp4.waitT=99;
+  g4.trains.state='idle'; g4.trains.echo=0; g4.trains.timer=99; g4.player.pressure=0.6;
+  sim(g4,0.15,'loud'); sim(g4,1.65,null); g4.draw();
+
   document.title=JSON.stringify({
-    m1:g.player.mood, m2:g2.player.mood, m3:g3.player.mood,
-    p3:g3.player.pressure.toFixed(3), b3:G.Dialog.list.map(b=>b.tag+':'+b.text)
+    m1:g.player.mood, m2:g2.player.mood, m3:g3.player.mood, m4:g4.player.mood,
+    p3:g3.player.pressure.toFixed(3), b4:G.Dialog.list.map(b=>b.tag+':'+b.text)
   });
 });
 </script></body></html>

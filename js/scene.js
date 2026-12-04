@@ -91,87 +91,250 @@
       const [c, x] = this.newCanvas();
       const W = G.W, H = G.H;
 
-      // 1) Atmosphärischer Himmel + gestaffelte Pixel-Wolken (Ref1-Stil)
+      // 1) Spätnachmittags-Himmel (Golden-Hour Neukölln) + Sonne + geschichtete Pixel-Wolken
       let g = x.createLinearGradient(0, 0, 0, 262);
-      g.addColorStop(0, '#7ebcd4');
-      g.addColorStop(0.55, '#b6e2e8');
-      g.addColorStop(1, '#f4ebd4');
+      g.addColorStop(0, '#6aa9cc');
+      g.addColorStop(0.55, '#a8dce4');
+      g.addColorStop(0.86, '#e6e4cb');
+      g.addColorStop(1, '#f4d9b5');
       x.fillStyle = g;
       x.fillRect(0, 0, W, 262);
 
-      const drawCloud = (cx0, cy0, w) => {
-        x.fillStyle = '#d5e4e8';
-        x.fillRect(cx0 - w * 0.45, cy0 + 4, w * 0.9, 10);
-        x.fillStyle = '#fff4e0';
-        x.fillRect(cx0 - w * 0.5, cy0, w, 9);
-        x.fillRect(cx0 - w * 0.35, cy0 - 7, w * 0.65, 8);
-        x.fillRect(cx0 - w * 0.15, cy0 - 12, w * 0.32, 6);
-      };
-      drawCloud(150, 74, 118);
-      drawCloud(415, 58, 90);
-      drawCloud(695, 84, 132);
-      drawCloud(890, 52, 76);
+      // Dezente Abendsonne über dem Berliner Osten
+      x.fillStyle = 'rgba(255, 240, 198, 0.22)';
+      G.circle(x, 762, 114, 48);
+      x.fillStyle = 'rgba(255, 248, 224, 0.38)';
+      G.circle(x, 762, 114, 24);
 
-      // 2) Ferne Skyline + Fernsehturm
-      x.fillStyle = '#9bb2c4';
+      const drawCloud = (cx0, cy0, w) => {
+        x.fillStyle = '#c5d3e3';
+        x.fillRect(cx0 - w * 0.44, cy0 + 4, w * 0.88, 10);
+        x.fillStyle = '#efe2cf';
+        x.fillRect(cx0 - w * 0.48, cy0 + 1, w * 0.96, 8);
+        x.fillStyle = '#fff6e3';
+        x.fillRect(cx0 - w * 0.5, cy0 - 2, w, 7);
+        x.fillRect(cx0 - w * 0.35, cy0 - 8, w * 0.65, 8);
+        x.fillRect(cx0 - w * 0.14, cy0 - 13, w * 0.3, 6);
+      };
+      drawCloud(136, 72, 122);
+      drawCloud(312, 48, 78);
+      drawCloud(456, 62, 92);
+      drawCloud(686, 78, 134);
+      drawCloud(886, 48, 80);
+
+      // Ferne Vögel am Himmel
+      x.fillStyle = '#4f5a75';
+      for (const [bx0, by0] of [[248, 62], [262, 54], [612, 46]]) {
+        x.fillRect(bx0 - 4, by0, 3, 2);
+        x.fillRect(bx0 - 1, by0 + 2, 2, 2);
+        x.fillRect(bx0 + 1, by0, 3, 2);
+      }
+
+      // 2) Ferne Berliner & Neuköllner Skyline: Baustellenkran, Rathaus-Rixdorf-Turm, Fernsehturm, Estrel Tower
+      x.fillStyle = '#9db3c6';
       for (let i = 0; i < 24; i++) {
-        const h = 32 + hash(i) * 48;
+        const h = 28 + hash(i) * 46;
         x.fillRect(i * 42, 262 - 90 - h, 40, h + 90);
       }
-      const tx = 804;
-      x.fillStyle = '#8a9eb0';
-      x.fillRect(tx - 4, 68, 8, 122);
-      x.fillStyle = '#b9cbd6';
-      G.circle(x, tx, 90, 14);
-      x.fillStyle = '#fff2d8';
-      G.circle(x, tx - 3, 87, 7);
-      x.fillStyle = '#c94c4c';
-      x.fillRect(tx - 2, 28, 4, 48);
-      x.fillStyle = '#fff5e4';
-      x.fillRect(tx - 2, 38, 4, 6);
-      x.fillRect(tx - 2, 52, 4, 6);
 
-      // 3) Neuköllner Altbauten (warme Putz- & Backsteintöne + Dachgesimse + Fenstertiefe)
-      const FACADES = ['#e8c699', '#d4876a', '#ebd8a6', '#b0c49d', '#de9f99', '#c2b0d1', '#ebe1d3'];
-      let bx = -20;
-      for (let i = 0; bx < W; i++) {
-        const bw = 108 + Math.floor(hash(i + 40) * 42);
-        const h = 98 + hash(i + 7) * 58;
+      // Berliner Baukran links in der Ferne
+      x.fillStyle = '#7b8ea4';
+      x.fillRect(148, 66, 4, 120);
+      x.fillRect(126, 70, 56, 3);
+      x.fillRect(172, 73, 2, 14);
+      x.fillStyle = '#c45b4d';
+      x.fillRect(130, 72, 10, 5);
+
+      // Historischer Backstein-Rathausturm / Kindl-Turm mit Grünspan-Spitze (links)
+      const rx0 = 228;
+      x.fillStyle = '#8e6268';
+      x.fillRect(rx0 - 14, 96, 28, 92);
+      x.fillStyle = '#a87878';
+      x.fillRect(rx0 - 14, 96, 7, 92);
+      x.fillStyle = '#4c8577'; // Kupferpatina-Dach
+      x.beginPath();
+      x.moveTo(rx0 - 17, 96);
+      x.lineTo(rx0, 52);
+      x.lineTo(rx0 + 17, 96);
+      x.closePath();
+      x.fill();
+      x.fillStyle = '#72b59f';
+      x.fillRect(rx0 - 1, 44, 2, 12);
+      x.fillStyle = '#f5e8cc';
+      G.circle(x, rx0, 112, 6);
+      x.fillStyle = '#33293d';
+      x.fillRect(rx0 - 1, 108, 2, 5);
+      x.fillRect(rx0, 112, 4, 2);
+
+      // Berliner Fernsehturm (mit Abendsonnen-Glanz)
+      const tx = 794;
+      x.fillStyle = '#7e93aa';
+      x.fillRect(tx - 4, 68, 8, 122);
+      x.fillStyle = '#b4c7d6';
+      x.fillRect(tx - 4, 68, 3, 122);
+      x.fillStyle = '#6c7e96';
+      G.circle(x, tx, 90, 15);
+      x.fillStyle = '#c2d3e0';
+      G.circle(x, tx - 2, 89, 12);
+      x.fillStyle = '#ffe9c7';
+      G.circle(x, tx - 4, 86, 6);
+      x.fillStyle = '#c94c4c';
+      x.fillRect(tx - 2, 26, 4, 50);
+      x.fillStyle = '#fff5e4';
+      x.fillRect(tx - 2, 36, 4, 6);
+      x.fillRect(tx - 2, 50, 4, 6);
+      x.fillStyle = '#ff6252';
+      x.fillRect(tx - 2, 24, 4, 3);
+
+      // Estrel Tower (176 m Neukölln-Wahrzeichen mit abgeschrägtem Dach)
+      const ex0 = 844;
+      x.fillStyle = '#687e99';
+      x.beginPath();
+      x.moveTo(ex0 - 16, 66);
+      x.lineTo(ex0 + 16, 46);
+      x.lineTo(ex0 + 16, 190);
+      x.lineTo(ex0 - 16, 190);
+      x.closePath();
+      x.fill();
+      x.fillStyle = '#9bb2ca'; // Sonnenlicht-Kante links
+      x.fillRect(ex0 - 16, 66, 6, 124);
+      x.fillStyle = '#4e627a'; // Schattenseite rechts
+      x.fillRect(ex0 + 6, 52, 10, 138);
+      for (let sy = 76; sy < 176; sy += 8) {
+        x.fillStyle = sy === 84 ? '#ffe094' : 'rgba(220, 238, 252, 0.28)';
+        x.fillRect(ex0 - 12, sy, 24, 3);
+      }
+      x.fillStyle = '#ff5c4d';
+      x.fillRect(ex0 + 12, 43, 3, 3);
+
+      // 3) Neuköllner Architektur hinter dem Viadukt: Altbauten mit Mansarddächern, Neuköllner Tor & Klunkerkranich-Dachterrasse
+      const drawAltbau = (bx, bw, h, col, roofType, hasAwning) => {
         const top = 262 - h;
-        const col = FACADES[Math.floor(hash(i + 3) * FACADES.length)];
         const sh = G.mixColor(col, '#261b38', 0.28);
         const hi = G.mixColor(col, '#fff4dc', 0.25);
 
+        // Mansarddach oder Satteldach + Schornsteine + Antenne
+        if (roofType === 'mansard') {
+          x.fillStyle = '#5c3438';
+          x.fillRect(bx + 3, top - 22, bw - 9, 16);
+          x.fillStyle = '#7d4445';
+          x.fillRect(bx + 3, top - 22, bw - 20, 12);
+          x.fillStyle = '#382a3b';
+          x.fillRect(bx + 1, top - 24, bw - 5, 4);
+          // Dachgauben (Fenster im Dach)
+          for (let dx = bx + 16; dx < bx + bw - 26; dx += 32) {
+            x.fillStyle = '#2c2238';
+            x.fillRect(dx, top - 18, 14, 12);
+            x.fillStyle = '#789cb8';
+            x.fillRect(dx + 2, top - 16, 10, 9);
+          }
+        } else {
+          x.fillStyle = '#3f3d52';
+          x.fillRect(bx + 2, top - 14, bw - 7, 8);
+          x.fillStyle = '#625e7a';
+          x.fillRect(bx + 2, top - 14, bw - 18, 5);
+        }
+        // Schornstein & Antenne
+        x.fillStyle = '#6e4747';
+        x.fillRect(bx + 14, top - 30, 10, 14);
+        x.fillStyle = '#3b374a';
+        x.fillRect(bx + bw - 28, top - 34, 2, 20);
+        x.fillRect(bx + bw - 34, top - 30, 14, 2);
+
+        // Fassade mit Licht- & Schattenkante + Stockwerk-Sims
         x.fillStyle = col;
         x.fillRect(bx, top, bw - 3, h);
         x.fillStyle = hi;
         x.fillRect(bx, top, 8, h);
         x.fillStyle = sh;
-        x.fillRect(bx + bw - 14, top, 11, h); // Seiten-Schatten
+        x.fillRect(bx + bw - 14, top, 11, h);
+        x.fillStyle = G.mixColor(col, '#2c2238', 0.14);
+        x.fillRect(bx, top + 34, bw - 3, 3);
         // Dachgesims
         x.fillStyle = '#2c2238';
         x.fillRect(bx - 2, top - 9, bw + 1, 10);
         x.fillStyle = G.mixColor(col, '#2c2238', 0.45);
         x.fillRect(bx - 1, top - 7, bw - 1, 6);
 
-        // Fenster mit Rahmen & Lichtreflex
+        // Fenster mit Sprossen, Reflexen, vereinzelt warmem Abendlicht & Blumenkästen
         for (let r = 0; r < 4; r++) {
           for (let k = 0; k * 26 + 28 < bw - 10; k++) {
             const wx = bx + 12 + k * 26, wy = top + 14 + r * 26;
+            const lit = hash(wx * 3 + wy) > 0.72;
             x.fillStyle = '#2c2238';
             x.fillRect(wx - 1, wy - 1, 14, 18);
-            x.fillStyle = '#3f546e';
+            x.fillStyle = lit ? '#f7c96b' : '#3f546e';
             x.fillRect(wx, wy, 12, 16);
-            x.fillStyle = '#7ea3bd';
+            x.fillStyle = lit ? '#fff2bd' : '#7ea3bd';
             x.fillRect(wx + 1, wy + 1, 4, 12);
             x.fillStyle = '#ebe1d3';
-            x.fillRect(wx - 2, wy + 16, 16, 2); // Fensterbank
+            x.fillRect(wx - 2, wy + 16, 16, 2);
+            if (!lit && hash(wx + wy * 7) > 0.8) {
+              x.fillStyle = '#8b4a39';
+              x.fillRect(wx + 1, wy + 13, 10, 3);
+              x.fillStyle = '#53a353';
+              x.fillRect(wx + 2, wy + 10, 8, 3);
+              x.fillStyle = '#ff6b7a';
+              x.fillRect(wx + 4, wy + 11, 2, 2);
+            }
           }
         }
-        bx += bw;
+
+        // Späti-/Döner-Markise im Erdgeschoss hinter dem Viadukt
+        if (hasAwning && top + h > 205) {
+          const ay = 194;
+          x.fillStyle = '#1d1529';
+          x.fillRect(bx + 8, ay - 2, bw - 22, 18);
+          for (let ax = bx + 10; ax < bx + bw - 20; ax += 10) {
+            x.fillStyle = ((ax - bx) / 10) % 2 ? '#e05347' : '#fff5e0';
+            x.fillRect(ax, ay, 10, 12);
+          }
+          x.fillStyle = '#ffe082';
+          x.fillRect(bx + 18, ay - 9, 44, 6);
+        }
+      };
+
+      drawAltbau(-16, 118, 126, '#e6c192', 'mansard', false);
+      drawAltbau(98, 124, 152, '#d4876a', 'flat', true);      // Hoher Kiez-Altbau mit Markise
+      drawAltbau(218, 112, 118, '#ebd8a6', 'mansard', false);
+      drawAltbau(326, 118, 134, '#b0c49d', 'flat', false);
+      drawAltbau(440, 120, 122, '#de9f99', 'mansard', false);
+      drawAltbau(556, 114, 144, '#c7b4d4', 'flat', false);
+
+      // „Neuköllner Tor“: Klinker- & Glasbau an der Karl-Marx-Straße (rechts)
+      const ntx = 666, ntw = 114, nty = 118;
+      x.fillStyle = '#9c4e44';
+      x.fillRect(ntx, nty, ntw, 262 - nty);
+      x.fillStyle = '#b86356';
+      x.fillRect(ntx, nty, 8, 262 - nty);
+      x.fillStyle = '#2c2238';
+      x.fillRect(ntx - 2, nty - 6, ntw + 4, 7);
+      x.fillStyle = '#4e7391';
+      x.fillRect(ntx + 12, nty + 10, ntw - 24, 92);
+      x.fillStyle = '#7ba8c7';
+      x.fillRect(ntx + 16, nty + 14, 24, 84);
+      x.fillStyle = '#ffd573';
+      x.fillRect(ntx + 48, nty + 38, 38, 24);
+      for (let fy = nty + 34; fy < nty + 100; fy += 24) {
+        x.fillStyle = '#2c2238';
+        x.fillRect(ntx + 12, fy, ntw - 24, 4);
       }
 
-      // 4) Organische Pixel-Bäume (4-stufige Grüntöne mit Blatt-Küstern wie Ref1)
+      // Rechts: Altbau mit „Klunkerkranich“-Dachgarten (Lichterkette & Holz-Pergola)
+      drawAltbau(784, 112, 128, '#e3d5bf', 'flat', true);
+      x.fillStyle = '#5c3b28';
+      x.fillRect(790, 114, 96, 10);
+      for (let lx = 794; lx < 884; lx += 18) {
+        x.fillStyle = '#4a2e1f';
+        x.fillRect(lx, 104, 3, 20);
+        x.fillStyle = '#ffe585';
+        x.fillRect(lx + 6, 106, 4, 4);
+        x.fillStyle = '#589c54';
+        x.fillRect(lx + 4, 118, 8, 6);
+      }
+      drawAltbau(892, 92, 140, '#c89b8e', 'mansard', false);
+
+      // 4) Organische Pixel-Bäume (4-stufige Grüntöne)
       const drawTree = (tx0, ty0, r) => {
         const blobs = [
           [0, 0, r],
@@ -190,26 +353,73 @@
         G.circle(x, tx0 - 4, ty0 - r * 0.45, r * 0.48);
         G.circle(x, tx0 - r * 0.55, ty0 + 1, r * 0.35);
       };
-      for (const tx0 of [42, 178, 344, 520, 686, 894]) {
+      for (const tx0 of [42, 206, 344, 520, 650, 922]) {
         drawTree(tx0, 194 + Math.floor(hash(tx0) * 8), 21 + Math.floor(hash(tx0 + 2) * 7));
       }
 
-      // 5) Graffiti-Backsteinmauer
-      x.fillStyle = '#787b87';
+      // 5) Ringbahn-Viadukt: Geländer, Ks-Signal & Graffiti-Backsteinmauer mit Efeu
+      x.fillStyle = '#3d4254';
+      x.fillRect(0, 198, W, 2);
+      for (let gx = 10; gx < W; gx += 26) x.fillRect(gx, 198, 2, 12);
+
+      // S-Bahn-Signal rechts neben dem Gleis (hinten) + Schaltkasten
+      x.fillStyle = '#242736';
+      x.fillRect(274, 152, 5, 62);
+      x.fillStyle = '#151722';
+      x.fillRect(268, 134, 17, 24);
+      x.fillStyle = '#5eff8a'; // Fahrt frei!
+      G.circle(x, 276, 141, 3);
+      x.fillStyle = '#ffd54a';
+      G.circle(x, 276, 151, 2);
+      x.fillStyle = '#4b5063';
+      x.fillRect(674, 184, 18, 28);
+      x.fillStyle = '#73798c';
+      x.fillRect(676, 186, 6, 22);
+
+      // Realistische Berliner Ringbahn-Stütz- & Lärmschutzwand (Backstein & Beton-Pfeiler, ohne Kitsch-Graffiti)
+      x.fillStyle = '#6d6974';
       x.fillRect(0, 212, W, 50);
-      x.fillStyle = '#606270';
-      for (let py = 216; py < 260; py += 7) x.fillRect(0, py, W, 2);
-      x.fillStyle = '#4f515e';
+      // Akustik-/Mauerwerk-Struktur & leichte Verwitterung
+      x.fillStyle = '#5a5662';
+      for (let py = 216; py < 260; py += 6) x.fillRect(0, py, W, 2);
+      for (let rx = 0; rx < W; rx += 18) {
+        if (hash(rx + 11) > 0.45) {
+          x.fillStyle = 'rgba(42, 38, 52, 0.22)';
+          x.fillRect(rx, 214, 12, 10 + Math.floor(hash(rx + 29) * 28));
+        }
+      }
+      // Regelmäßige Beton-Stützpfeiler + Dehnungsfugen
+      for (let px = 40; px < W; px += 156) {
+        x.fillStyle = '#565866';
+        x.fillRect(px, 210, 18, 52);
+        x.fillStyle = '#7e8191';
+        x.fillRect(px, 210, 4, 52);
+        x.fillStyle = '#3e404d';
+        x.fillRect(px + 15, 210, 3, 52);
+      }
+      // Kleine Hektometertafel der S-Bahn an einem Pfeiler
+      x.fillStyle = '#1d1529';
+      x.fillRect(354, 224, 14, 18);
+      x.fillStyle = '#f5f2e8';
+      x.fillRect(356, 226, 10, 14);
+      x.fillStyle = '#1d1529';
+      x.fillRect(358, 229, 6, 3);
+      x.fillRect(358, 235, 6, 2);
+
+      // Mauerkrone (Betonabdeckung)
+      x.fillStyle = '#4a4d5c';
       x.fillRect(0, 208, W, 6);
-      const TAGS = ['NK44', 'KIEZ', 'BLN', 'SPÄTI', '12045', 'S41'];
-      const GC = ['#ff5ca8', '#38c7b8', '#ffd043', '#8c5cf5', '#ff6f4f', '#4a90ff'];
-      for (let i = 0; i < 6; i++) {
-        const gx = 80 + i * 158;
-        x.fillStyle = GC[i % GC.length];
-        G.ellipse(x, gx, 238, 46, 12, -0.04);
-        G.Pix.text(x, TAGS[i], gx, 238, {
-          scale: 2, color: '#fff8ec', outline: '#1d1529', align: 'center', baseline: 'middle',
-        });
+      x.fillStyle = '#8d92a3';
+      x.fillRect(0, 208, W, 2);
+      // Organische Efeu-Ranken entlang der Fugen
+      for (const vx of [24, 182, 336, 514, 672, 830]) {
+        x.fillStyle = '#2d5742';
+        G.circle(x, vx + 6, 212, 6);
+        G.circle(x, vx + 14, 213, 5);
+        G.circle(x, vx + 10, 220, 4);
+        x.fillStyle = '#569c57';
+        G.circle(x, vx + 5, 211, 4);
+        G.circle(x, vx + 12, 216, 3);
       }
 
       // 6) Gleisbett mit Schotter, Schwellen, Schienen & Stromschiene

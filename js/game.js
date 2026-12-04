@@ -20,8 +20,10 @@
       this.events = new G.Events();
       this.station = new G.Station();
       this.crowd = new G.Crowd();
-      this.player = new G.Player();
+      this.player = new G.Player(this.events);
       this.fx = new G.Particles();
+      this.fx.bind(this.events);
+      if (G.Audio && G.Audio.bind) G.Audio.bind(this.events);
       this.extras = G.Registry
         ? G.Registry.entities()
             .map((d) => ({ zIndex: d.zIndex, obj: d.factory(this) }))
@@ -113,8 +115,7 @@
       this.score += amt * points * combo * (train ? 2 : 1);
       if (train && !this.trainBonusShown) {
         this.trainBonusShown = true;
-        this.fx.text(G.ZONE.x, G.FLOOR_Y - 260, G.t('game.trainBonus'), { color: '#5fd0ff', size: 32 });
-        G.Audio.brave();
+        this.events.emit('train:bonus');
       }
       this.events.emit('fart:' + mode, { amt, combo, points, train });
     }
@@ -127,8 +128,6 @@
       this.player.smell *= 0.25;
       this.crowd.triggerScapegoat(sandler, this.time, false);
       this.player.cheer(0.95);
-      this.fx.text(sandler.x + 24, G.FLOOR_Y - 140, G.t('game.scapegoatBonus'), { color: '#ffd23f', size: 24, life: 1.5 });
-      G.Audio.blame();
       this.events.emit('scapegoat:triggered', { sandler, fromSmell });
     }
 
@@ -147,21 +146,13 @@
       this.caughtTimer = reason === 'burst' ? 2.4 : 2.0;
 
       if (reason === 'burst') {
-        G.Audio.burst();
         this.shake(24);
         this.flash = 0.6;
-        for (let i = 0; i < 70; i++) {
-          this.fx.puff(G.ZONE.x + G.rand(-40, 40), G.FLOOR_Y - G.rand(80, 130), {
-            vx: G.rand(-420, 420), vy: G.rand(-380, -40), r: G.rand(16, 32),
-            grow: G.rand(50, 110), life: G.rand(1.4, 2.6), alpha: 0.7,
-          });
-        }
-        this.fx.text(G.ZONE.x, 180, G.t('game.burstWord'), { color: '#c6f06b', size: 64, vy: -20, life: 1.8 });
       } else {
-        G.Audio.caught();
         this.shake(10);
         this.flash = 1;
       }
+      this.events.emit('game:lose', { reason });
       G.vibrate(reason === 'burst' ? [80, 40, 200] : 250);
 
       const s = Math.floor(this.score);
@@ -239,7 +230,6 @@
           sub: subs[(lvl - 2) % subs.length],
           t: 0,
         };
-        G.Audio.levelUp();
         this.events.emit('level:up', { level: lvl });
       }
       this.score += dt * 5;

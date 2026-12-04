@@ -236,4 +236,146 @@
     bestScore: () => (board.length ? board[0].score : 0),
     lastName: () => G.storage.get(NAME_KEY, ''),
   };
+
+  if (G.registerOverlay) {
+    let ui = null;
+    let lastResult = null;
+    let savedEntry = null;
+    let returnTo = 'menu';
+
+    const el = (id) => (ui ? ui.$(id) : null);
+
+    function updateWorldBest() {
+      const worldWrap = el('menu-world-wrap');
+      if (!worldWrap) return;
+      if (mode === 'global' && board.length && board[0].score > 0) {
+        el('menu-world').textContent = board[0].score.toLocaleString(G.I18n.locale());
+        worldWrap.style.display = 'inline';
+      } else {
+        worldWrap.style.display = 'none';
+      }
+    }
+
+    function renderBoard() {
+      const tbody = el('board-rows');
+      if (!tbody) return;
+      const loc = G.I18n.locale();
+      el('board-sub').textContent =
+        mode === 'global' ? G.t('board.globalSub') : G.t('board.localSub');
+      tbody.textContent = '';
+      board.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        if (
+          savedEntry &&
+          r.name === savedEntry.name &&
+          r.score === savedEntry.score &&
+          (!savedEntry.createdAt || r.createdAt === savedEntry.createdAt)
+        ) {
+          tr.className = 'me';
+        }
+        const cells = [
+          String(idx + 1),
+          r.name,
+          r.score.toLocaleString(loc),
+          String(r.trains),
+          Math.floor(r.time) + ' ' + G.t('over.timeUnit'),
+        ];
+        cells.forEach((val) => {
+          const td = document.createElement('td');
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      const wrapEl = document.querySelector('#board .board-wrap');
+      if (wrapEl) wrapEl.style.display = board.length ? 'block' : 'none';
+      el('board-empty').classList.toggle('show', board.length === 0);
+    }
+
+    function refreshScores() {
+      return load().then(() => {
+        updateWorldBest();
+        if (ui && ui.active() === 'board') renderBoard();
+      });
+    }
+
+    function openBoard(fromScreen) {
+      if (!ui) return;
+      returnTo = fromScreen || (ui.active() === 'over' ? 'over' : 'menu');
+      ui.click();
+      renderBoard();
+      ui.show('board', 'board');
+      refreshScores();
+    }
+
+    function closeBoard() {
+      if (!ui) return;
+      ui.click();
+      ui.show(returnTo === 'over' ? 'over' : 'menu');
+    }
+
+    function submitScore(e) {
+      if (e) e.preventDefault();
+      if (!lastResult) return;
+      const msgEl = el('score-msg');
+      const saveBtn = el('btn-score-save');
+      saveBtn.disabled = true;
+      msgEl.className = 'score-msg show';
+      msgEl.textContent = G.t('board.saving');
+
+      submit(el('score-name').value, lastResult).then((res) => {
+        if (!res.ok) {
+          saveBtn.disabled = false;
+          msgEl.className = 'score-msg show err';
+          if (res.error === 'INVALID_NAME') msgEl.textContent = G.t('board.errInvalidName');
+          else if (res.error === 'IMPLAUSIBLE_SCORE') msgEl.textContent = G.t('board.errImplausible');
+          else msgEl.textContent = G.t('board.errFailed');
+          return;
+        }
+        savedEntry = res.entry;
+        el('score-submit').classList.remove('show');
+        const rankTxt = res.rank ? G.t('board.rankPrefix', { rank: res.rank }) : '';
+        msgEl.className = 'score-msg show';
+        msgEl.textContent = rankTxt + (res.mode === 'global' ? G.t('board.savedGlobal') : G.t('board.savedLocal'));
+        updateWorldBest();
+      });
+    }
+
+    function renderHeading() {
+      if (ui) ui.pixelHeading(el('board-title'), G.t('board.title'), 6, '#ffd86b');
+    }
+
+    G.registerOverlay('board', {
+      mount(shell) {
+        ui = shell;
+        renderHeading();
+        el('btn-board').addEventListener('click', () => openBoard('menu'));
+        el('btn-over-board').addEventListener('click', () => openBoard('over'));
+        el('btn-board-close').addEventListener('click', closeBoard);
+        el('score-submit').addEventListener('submit', submitScore);
+        refreshScores();
+      },
+      onMenu() {
+        updateWorldBest();
+        refreshScores();
+      },
+      onShowOver(r) {
+        lastResult = r;
+        savedEntry = null;
+        const eligible = isHighScore(r.score, r.newRecord);
+        el('score-submit').classList.toggle('show', eligible);
+        el('score-name').value = G.Scores.lastName();
+        el('btn-score-save').disabled = false;
+        el('score-msg').className = 'score-msg';
+        el('score-msg').textContent = '';
+        refreshScores();
+      },
+      onLangChange() {
+        renderHeading();
+        updateWorldBest();
+        if (ui && ui.active() === 'board') renderBoard();
+      },
+      onClose: closeBoard,
+    });
+  }
 })();

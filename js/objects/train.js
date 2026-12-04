@@ -44,8 +44,7 @@
         this.state = 'announce';
         this.timer = 1.8;
         this.lineLabel = G.tp('train.lines');
-        if (!quiet) G.Audio.chime();
-        if (events) events.emit('train:announce', { line: this.lineLabel });
+        if (events) events.emit('train:announce', { line: this.lineLabel, quiet: !!quiet });
       } else if (this.state === 'announce' && this.timer <= 0) {
         this.state = 'passing';
         this.cars = level >= 7 ? 2 : level >= 4 ? 3 : 4;
@@ -53,8 +52,7 @@
         this.dir = Math.random() < 0.5 ? 1 : -1;
         this.x = this.dir > 0 ? -this.len : G.W;
         const duration = (this.len + G.W) / this.speed;
-        if (!quiet) G.Audio.train(duration);
-        if (events) events.emit('train:passing', { line: this.lineLabel, dir: this.dir, cars: this.cars, duration });
+        if (events) events.emit('train:passing', { line: this.lineLabel, dir: this.dir, cars: this.cars, duration, quiet: !!quiet });
       } else if (this.state === 'passing') {
         this.x += this.dir * this.speed * dt;
         if ((this.dir > 0 && this.x > G.W) || (this.dir < 0 && this.x + this.len < 0)) {

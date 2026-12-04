@@ -19,7 +19,8 @@
   const WATCH_POSES = ['hair_play', 'phone_look', 'normal', 'look_train'];
 
   class Player {
-    constructor() {
+    constructor(events) {
+      this.events = events || null;
       this.x = G.ZONE.x;
       this.y = G.FLOOR_Y;
       this.headH = 190;
@@ -94,15 +95,16 @@
 
     stop() {
       if (this.releasing) {
-        if (this.mode === 'loud') G.Audio.stopFart();
-        else if (this.mode === 'silent') G.Audio.stopHiss();
+        const prev = this.mode;
         this.releasing = false;
         this.mode = null;
+        if (this.events) this.events.emit('fart:stop', { mode: prev });
       }
     }
 
     update(dt, input, game) {
-      const L = game.level, fx = game.fx;
+      const L = game.level, fx = game.fx, ev = game.events || this.events;
+      this.events = ev;
       const wind = game.station.trains.covering;
       this.time += dt;
       this.thoughtCd = Math.max(0, this.thoughtCd - dt);
@@ -115,10 +117,9 @@
       if (this.growlTimer <= 0) {
         this.pressure += G.rand(0.07, 0.13);
         this.growlTimer = G.rand(4.5, 8.5) / (1 + (L - 1) * 0.08);
-        G.Audio.growl();
         G.vibrate(60);
         game.shake(5);
-        fx.text(this.x + 110, G.FLOOR_Y - 135, G.t('player.growl'), { color: '#ffb347', size: 22 });
+        if (ev) ev.emit('player:growl', { x: this.x });
       }
 
       const wantMode = input.loud ? 'loud' : input.silent ? 'silent' : null;
@@ -137,13 +138,8 @@
             this.comboStep = 0;
           }
           const side = G.pick([-1, 1]) * G.rand(70, 110);
-          if (next === 'loud') {
-            G.Audio.startFart(this.pressure);
-            fx.text(this.x + side, G.FLOOR_Y - 115, G.tp('player.soundWords'), { color: '#c6f06b', size: 26 });
-          } else {
-            G.Audio.startHiss(this.pressure);
-            fx.text(this.x + side, G.FLOOR_Y - 115, G.tp('player.silentWords'), { color: '#b9c98a', size: 18 });
-          }
+          const word = G.tp(next === 'loud' ? 'player.soundWords' : 'player.silentWords');
+          if (ev) ev.emit('fart:start', { mode: next, pressure: this.pressure, x: this.x, side, word });
         } else if (finishedGas) {
           this.wipeTimer = 0.9;
           if (this.cheerTimer <= 0 && !G.Dialog.hasFinal()) {
@@ -168,7 +164,7 @@
         const step = Math.min(6, Math.floor(this.releaseTime / 0.6));
         if (step > this.comboStep) {
           this.comboStep = step;
-          fx.text(this.x + G.rand(-60, 60), G.FLOOR_Y - 220, 'X' + String(this.combo).replace('.', ','), { color: '#ffd23f', size: 28 });
+          if (ev) ev.emit('fart:combo', { x: this.x, combo: this.combo });
         }
         game.onRelease(amt, this.combo, this.mode, M.points);
 
@@ -190,8 +186,7 @@
           this.soundAcc += dt;
           if (this.soundAcc > 0.09) {
             this.soundAcc = 0;
-            if (this.mode === 'loud') G.Audio.updateFart(this.pressure);
-            else G.Audio.updateHiss(this.pressure);
+            if (ev) ev.emit('fart:tick', { mode: this.mode, pressure: this.pressure });
           }
         }
       } else {

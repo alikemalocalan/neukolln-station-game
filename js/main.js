@@ -1,4 +1,4 @@
-/* Einstieg: Canvas-Skalierung (Pixel-perfekt), Spielschleife, Menüs */
+/* Einstieg: Canvas-Skalierung (Pixel-perfekt), Spielschleife, Kern-Menüs & Overlay-Registry */
 (function () {
   'use strict';
   const G = window.G;
@@ -11,9 +11,8 @@
 
   let overAt = 0;
   let lastResult = null;
-  let savedEntry = null;
   let activeScreen = 'menu';
-  let boardReturn = 'menu';
+  const overlays = G.Registry ? G.Registry.overlays() : [];
   const game = new G.Game(ctx, { onGameOver: showOver });
   G.Input.init(canvas);
 
@@ -30,7 +29,6 @@
   function renderPixelHeadings() {
     pixelHeading($('title'), G.t('menu.title'), 7, '#6cc04a');
     pixelHeading($('pause-title'), G.t('pause.title'), 7, '#f2b134');
-    pixelHeading($('board-title'), G.t('board.title'), 6, '#ffd86b');
   }
   G.I18n.applyDom();
   renderPixelHeadings();
@@ -83,77 +81,36 @@
   if (window.ResizeObserver) new ResizeObserver(fit).observe(app);
   fit();
 
-  /* ---------- Bildschirme ---------- */
+  /* ---------- Bildschirme & registrierte Overlays ---------- */
   function show(id, stateName) {
     activeScreen = id;
-    ['menu', 'pause', 'over', 'board'].forEach((o) => $(o).classList.toggle('show', o === id));
+    const ids = ['menu', 'pause', 'over'];
+    overlays.forEach((o) => { if (ids.indexOf(o.id) < 0) ids.push(o.id); });
+    ids.forEach((o) => {
+      const el = $(o);
+      if (el) el.classList.toggle('show', o === id);
+    });
     wrap.dataset.state = stateName || id || 'playing';
   }
 
-  function updateWorldBest() {
-    if (G.Scores.mode() === 'global' && G.Scores.bestScore() > 0) {
-      $('menu-world').textContent = G.Scores.bestScore().toLocaleString(G.I18n.locale());
-      $('menu-world-wrap').style.display = 'inline';
-    } else {
-      $('menu-world-wrap').style.display = 'none';
-    }
+  function findOverlay(id) {
+    return overlays.find((o) => o.id === id);
   }
 
-  function renderBoard() {
-    const rows = G.Scores.list();
-    const loc = G.I18n.locale();
-    $('board-sub').textContent =
-      G.Scores.mode() === 'global' ? G.t('board.globalSub') : G.t('board.localSub');
-    const tbody = $('board-rows');
-    tbody.textContent = '';
-    rows.forEach((r, idx) => {
-      const tr = document.createElement('tr');
-      if (
-        savedEntry &&
-        r.name === savedEntry.name &&
-        r.score === savedEntry.score &&
-        (!savedEntry.createdAt || r.createdAt === savedEntry.createdAt)
-      ) {
-        tr.className = 'me';
-      }
-      const cells = [
-        String(idx + 1),
-        r.name,
-        r.score.toLocaleString(loc),
-        String(r.trains),
-        Math.floor(r.time) + ' ' + G.t('over.timeUnit'),
-      ];
-      cells.forEach((val) => {
-        const td = document.createElement('td');
-        td.textContent = val;
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-    });
-    const wrapEl = document.querySelector('#board .board-wrap');
-    if (wrapEl) wrapEl.style.display = rows.length ? 'block' : 'none';
-    $('board-empty').classList.toggle('show', rows.length === 0);
-  }
-
-  function refreshScores() {
-    return G.Scores.load().then(() => {
-      updateWorldBest();
-      if (activeScreen === 'board') renderBoard();
+  function notifyOverlays(hook, arg) {
+    overlays.forEach((o) => {
+      if (o.handler && typeof o.handler[hook] === 'function') o.handler[hook](arg);
     });
   }
 
-  function openBoard(fromScreen) {
-    boardReturn = fromScreen || (activeScreen === 'over' ? 'over' : 'menu');
-    G.Audio.click();
-    renderBoard();
-    show('board', 'board');
-    refreshScores();
-  }
-
-  function closeBoard() {
-    G.Audio.click();
-    show(boardReturn === 'over' ? 'over' : 'menu');
-  }
+  const shell = {
+    $,
+    show,
+    pixelHeading,
+    active: () => activeScreen,
+    click: () => G.Audio.click(),
+  };
+  notifyOverlays('mount', shell);
 
   function start() {
     if (G.isTouch) goFullscreen();
@@ -177,9 +134,8 @@
     G.Audio.click();
     game.toMenu();
     $('menu-best').textContent = game.best.toLocaleString(G.I18n.locale());
-    updateWorldBest();
     show('menu');
-    refreshScores();
+    notifyOverlays('onMenu');
   }
 
   function pause() {
@@ -195,7 +151,6 @@
 
   function showOver(r) {
     lastResult = r;
-    savedEntry = null;
     const reasonKey = G.I18n.raw('over.reasons.' + r.reason) ? r.reason : 'caught';
     const title = G.t('over.reasons.' + reasonKey + '.title');
     const text = G.t('over.reasons.' + reasonKey + '.text');
@@ -208,44 +163,9 @@
     $('over-time').textContent = Math.floor(r.time) + ' ' + G.t('over.timeUnit');
     $('over-level').textContent = String(r.level);
     $('over-new').style.display = r.newRecord ? 'block' : 'none';
-
-    const eligible = G.Scores.isHighScore(r.score, r.newRecord);
-    $('score-submit').classList.toggle('show', eligible);
-    $('score-name').value = G.Scores.lastName();
-    $('btn-score-save').disabled = false;
-    $('score-msg').className = 'score-msg';
-    $('score-msg').textContent = '';
-
     overAt = performance.now();
     show('over');
-    refreshScores();
-  }
-
-  function submitScore(e) {
-    if (e) e.preventDefault();
-    if (!lastResult) return;
-    const msgEl = $('score-msg');
-    const saveBtn = $('btn-score-save');
-    saveBtn.disabled = true;
-    msgEl.className = 'score-msg show';
-    msgEl.textContent = G.t('board.saving');
-
-    G.Scores.submit($('score-name').value, lastResult).then((res) => {
-      if (!res.ok) {
-        saveBtn.disabled = false;
-        msgEl.className = 'score-msg show err';
-        if (res.error === 'INVALID_NAME') msgEl.textContent = G.t('board.errInvalidName');
-        else if (res.error === 'IMPLAUSIBLE_SCORE') msgEl.textContent = G.t('board.errImplausible');
-        else msgEl.textContent = G.t('board.errFailed');
-        return;
-      }
-      savedEntry = res.entry;
-      $('score-submit').classList.remove('show');
-      const rankTxt = res.rank ? G.t('board.rankPrefix', { rank: res.rank }) : '';
-      msgEl.className = 'score-msg show';
-      msgEl.textContent = rankTxt + (res.mode === 'global' ? G.t('board.savedGlobal') : G.t('board.savedLocal'));
-      updateWorldBest();
-    });
+    notifyOverlays('onShowOver', r);
   }
 
   function updateMuteIcon() {
@@ -255,10 +175,6 @@
 
   $('btn-start').addEventListener('click', start);
   $('btn-watch').addEventListener('click', watch);
-  $('btn-board').addEventListener('click', () => openBoard('menu'));
-  $('btn-over-board').addEventListener('click', () => openBoard('over'));
-  $('btn-board-close').addEventListener('click', closeBoard);
-  $('score-submit').addEventListener('submit', submitScore);
   $('btn-back').addEventListener('click', toMenu);
   $('btn-restart').addEventListener('click', start);
   $('btn-resume').addEventListener('click', resume);
@@ -275,17 +191,18 @@
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.repeat) return;
     const k = e.code;
+    const activeOv = findOverlay(activeScreen);
     if (k === 'KeyM') {
       G.Audio.init();
       G.Audio.toggleMute();
       updateMuteIcon();
     } else if (k === 'KeyP' || k === 'Escape') {
-      if (activeScreen === 'board') closeBoard();
+      if (activeOv && activeOv.handler.onClose) activeOv.handler.onClose();
       else if (game.state === 'playing') pause();
       else if (game.state === 'paused') resume();
       else if (game.state === 'watch') toMenu();
     } else if (k === 'Enter' || k === 'Space') {
-      if (activeScreen === 'board' && k === 'Enter') closeBoard();
+      if (activeOv && k === 'Enter' && activeOv.handler.onClose) activeOv.handler.onClose();
       else if (activeScreen === 'menu' && game.state === 'menu') start();
       else if (game.state === 'watch' && k === 'Enter') toMenu();
       else if (game.state === 'paused' && k === 'Enter') resume();
@@ -314,8 +231,7 @@
       renderPixelHeadings();
       updateMuteIcon();
       $('menu-best').textContent = game.best.toLocaleString(G.I18n.locale());
-      updateWorldBest();
-      if (activeScreen === 'board') renderBoard();
+      notifyOverlays('onLangChange');
       if (activeScreen === 'over' && lastResult) showOver(lastResult);
     },
   };
@@ -323,6 +239,5 @@
   $('menu-best').textContent = game.best.toLocaleString(G.I18n.locale());
   updateMuteIcon();
   show('menu');
-  refreshScores();
   requestAnimationFrame(frame);
 })();

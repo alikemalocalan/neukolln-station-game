@@ -16,6 +16,43 @@
       this.texts.length = 0;
     }
 
+    bind(events) {
+      if (!events || typeof events.on !== 'function') return;
+      events.on('player:growl', (d) => {
+        this.text(d.x + 110, G.FLOOR_Y - 135, G.t('player.growl'), { color: '#ffb347', size: 22 });
+      });
+      events.on('fart:start', (d) => {
+        const loud = d.mode === 'loud';
+        this.text(d.x + d.side, G.FLOOR_Y - 115, d.word, {
+          color: loud ? '#c6f06b' : '#b9c98a',
+          size: loud ? 26 : 18,
+        });
+      });
+      events.on('fart:combo', (d) => {
+        this.text(d.x + G.rand(-60, 60), G.FLOOR_Y - 220, 'X' + String(d.combo).replace('.', ','), {
+          color: '#ffd23f', size: 28,
+        });
+      });
+      events.on('train:bonus', () => {
+        this.text(G.ZONE.x, G.FLOOR_Y - 260, G.t('game.trainBonus'), { color: '#5fd0ff', size: 32 });
+      });
+      events.on('scapegoat:triggered', (d) => {
+        this.text(d.sandler.x + 24, G.FLOOR_Y - 140, G.t('game.scapegoatBonus'), {
+          color: '#ffd23f', size: 24, life: 1.5,
+        });
+      });
+      events.on('game:lose', (d) => {
+        if (!d || d.reason !== 'burst') return;
+        for (let i = 0; i < 70; i++) {
+          this.puff(G.ZONE.x + G.rand(-40, 40), G.FLOOR_Y - G.rand(80, 130), {
+            vx: G.rand(-420, 420), vy: G.rand(-380, -40), r: G.rand(16, 32),
+            grow: G.rand(50, 110), life: G.rand(1.4, 2.6), alpha: 0.7,
+          });
+        }
+        this.text(G.ZONE.x, 180, G.t('game.burstWord'), { color: '#c6f06b', size: 64, vy: -20, life: 1.8 });
+      });
+    }
+
     puff(x, y, o) {
       o = o || {};
       if (this.puffs.length >= MAX_PUFFS) this.puffs.shift();

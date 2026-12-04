@@ -419,5 +419,33 @@
       if (master) master.gain.setTargetAtTime(muted ? 0 : VOLUME, ctx.currentTime, 0.02);
       return muted;
     },
+    bind(events) {
+      if (!events || typeof events.on !== 'function') return;
+      events.on('train:announce', (d) => { if (!d || !d.quiet) G.Audio.chime(); });
+      events.on('train:passing', (d) => { if (d && !d.quiet) G.Audio.train(d.duration); });
+      events.on('level:up', () => G.Audio.levelUp());
+      events.on('train:bonus', () => G.Audio.brave());
+      events.on('scapegoat:triggered', () => G.Audio.blame());
+      events.on('player:growl', () => G.Audio.growl());
+      events.on('game:lose', (d) => {
+        if (d && d.reason === 'burst') G.Audio.burst();
+        else G.Audio.caught();
+      });
+      events.on('fart:start', (d) => {
+        if (!d) return;
+        if (d.mode === 'loud') G.Audio.startFart(d.pressure);
+        else if (d.mode === 'silent') G.Audio.startHiss(d.pressure);
+      });
+      events.on('fart:tick', (d) => {
+        if (!d) return;
+        if (d.mode === 'loud') G.Audio.updateFart(d.pressure);
+        else if (d.mode === 'silent') G.Audio.updateHiss(d.pressure);
+      });
+      events.on('fart:stop', (d) => {
+        if (!d) return;
+        if (d.mode === 'loud') G.Audio.stopFart();
+        else if (d.mode === 'silent') G.Audio.stopHiss();
+      });
+    },
   };
 })();

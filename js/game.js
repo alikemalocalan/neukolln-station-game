@@ -4,7 +4,6 @@
   const G = window.G;
   const BEST_KEY = 'pupsAlarm.best';
   const LEVEL_TIME = 25;
-  const LEVEL_SUBS = ['MEHR LEUTE!', 'STOSSZEIT!', 'WENIGER ZÜGE!', 'VOLLER BAHNSTEIG!', 'HOCHBETRIEB!'];
   const SMELL_MIN = G.SMELL_MIN;
 
   class Game {
@@ -114,7 +113,7 @@
       this.score += amt * points * combo * (train ? 2 : 1);
       if (train && !this.trainBonusShown) {
         this.trainBonusShown = true;
-        this.fx.text(G.ZONE.x, G.FLOOR_Y - 260, 'ZUGLÄRM X2', { color: '#5fd0ff', size: 32 });
+        this.fx.text(G.ZONE.x, G.FLOOR_Y - 260, G.t('game.trainBonus'), { color: '#5fd0ff', size: 32 });
         G.Audio.brave();
       }
       this.events.emit('fart:' + mode, { amt, combo, points, train });
@@ -128,7 +127,7 @@
       this.player.smell *= 0.25;
       this.crowd.triggerScapegoat(sandler, this.time, false);
       this.player.cheer(0.95);
-      this.fx.text(sandler.x + 24, G.FLOOR_Y - 140, 'SÜNDENBOCK +500', { color: '#ffd23f', size: 24, life: 1.5 });
+      this.fx.text(sandler.x + 24, G.FLOOR_Y - 140, G.t('game.scapegoatBonus'), { color: '#ffd23f', size: 24, life: 1.5 });
       G.Audio.blame();
       this.events.emit('scapegoat:triggered', { sandler, fromSmell });
     }
@@ -157,7 +156,7 @@
             grow: G.rand(50, 110), life: G.rand(1.4, 2.6), alpha: 0.7,
           });
         }
-        this.fx.text(G.ZONE.x, 180, 'BOOOM!', { color: '#c6f06b', size: 64, vy: -20, life: 1.8 });
+        this.fx.text(G.ZONE.x, 180, G.t('game.burstWord'), { color: '#c6f06b', size: 64, vy: -20, life: 1.8 });
       } else {
         G.Audio.caught();
         this.shake(10);
@@ -234,7 +233,12 @@
       const lvl = 1 + Math.floor(this.time / LEVEL_TIME);
       if (lvl > this.level) {
         this.level = lvl;
-        this.banner = { text: 'LEVEL ' + lvl, sub: LEVEL_SUBS[(lvl - 2) % LEVEL_SUBS.length], t: 0 };
+        const subs = G.I18n.raw('hud.levelSubs') || [''];
+        this.banner = {
+          text: G.t('hud.levelTitle', { level: lvl }),
+          sub: subs[(lvl - 2) % subs.length],
+          t: 0,
+        };
         G.Audio.levelUp();
         this.events.emit('level:up', { level: lvl });
       }

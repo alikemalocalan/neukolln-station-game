@@ -487,14 +487,14 @@
       const x = 326, y = 124, w = 308, h = 18;
       let msg, color = '#fff9f0';
       if (tr.state === 'announce') {
-        msg = Math.floor(t * 4) % 2 ? 'VORSICHT! ZUGDURCHFAHRT!' : tr.lineLabel;
+        msg = Math.floor(t * 4) % 2 ? G.t('train.announceWarn') : tr.lineLabel;
         color = '#ff7254';
       } else if (tr.state === 'passing') {
-        msg = '>>> ZUGDURCHFAHRT >>>';
+        msg = G.t('train.passingBanner');
         color = '#ffd54a';
       } else {
         const s = Math.max(0, Math.ceil(tr.eta));
-        msg = 'S41 RING  ·  IN ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        msg = G.t('train.etaPrefix') + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
       }
       ctx.save();
       ctx.beginPath();

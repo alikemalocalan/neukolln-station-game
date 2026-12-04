@@ -84,6 +84,8 @@ The scripts load in this exact order from `index.html`. Each file is an IIFE tha
 | File | Lines | Responsibility | Key exports |
 |---|---|---|---|
 | `js/utils.js` | ~89 | Constants and helpers | `G.W=960, G.H=540, G.WORLD_W=640, G.WORLD_H=360, G.PIX=1.5`, `G.dist`, `rand, pick, clamp, lerp, easeOutBack, roundRect, circle, ellipse, line, mixColor`, `G.isTouch`, storage helpers |
+| `js/core/i18n.js` | ~110 | Multi-language helper (`G.t`, `G.tp`, `G.I18n.applyDom`, `?lang=xx` / `pupsAlarm.lang`) | `G.I18n`, `G.t`, `G.tp` |
+| `js/data/lang/de.js` | ~260 | Complete German menu/UI & Austrian/Kiez in-game dialogue language pack | `G.I18n.register('de', ...)` |
 | `js/core/events.js` | ~45 | Lightweight Event Bus (`on/once/off/emit/clear`) for decoupled entities/systems | `G.Events` |
 | `js/core/registry.js` | ~38 | Central registry for plug-in entities, NPC profiles, and UI overlays | `G.Registry`, `G.registerEntity`, `G.registerNpc`, `G.registerOverlay` |
 | `js/pixelfont.js` | ~150 | 5×7 bitmap font with cached glyph canvases | `G.Pix.measure(str,scale)`, `G.Pix.text(ctx,str,x,y,{scale,color,outline,align,baseline})`, `G.Pix.toCanvas(str,scale,color,outline)`. Text is upper-cased. `„“”…–×` are mapped to ASCII-like glyphs |

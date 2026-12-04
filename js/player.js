@@ -4,22 +4,6 @@
   'use strict';
   const G = window.G;
 
-  const SOUND_WORDS = ['PRRT!', 'PFFFF', 'BRRAP!', 'PÖÖT!', 'SCHAS!', 'TRÖÖT!', 'BRRRT!'];
-  const SILENT_WORDS = ['*PSSST*', '*FSSS*', '*SCHLEICH*'];
-  const THOUGHTS = ['NUR NO A BISSL...', 'GLEI PLATZ I...', 'WO BLEIBT DA ZUG?!', 'HOIT NO AUS!'];
-  const DONE_LINES = [
-    'PUH! ENDLI VOABEI!',
-    'GOTT SEI DANK, NO AMOI GUAT GANGA!',
-    "SO, DES WOAR'S ENDLI!",
-    'NA ENDLI! WOS FÜR A ERLÖSUNG!',
-  ];
-  const CHEER_LINES = [
-    'MEI, DESWENG LIAB I DE SANDLER IN NEUKÖLLN SO!',
-    'SO A MASL! I LIAB DE NEUKÖLLNER SANDLER EIFOCH!',
-    'JÖSSAS, WIA FEIN - HOCH LEBN DE NEUKÖLLNER SANDLER!',
-    'DANKE, MEI LIABA! DESWENG TAUGT MA NEUKÖLLN SO!',
-    'MOI, SO A GLÜCK - DE SANDLER DO SAN EIFOCH GOLD WERT!',
-  ];
   const START_THRESHOLD = 0.04;
   const STOP_THRESHOLD = 0.005;
 
@@ -39,9 +23,12 @@
       this.x = G.ZONE.x;
       this.y = G.FLOOR_Y;
       this.headH = 190;
-      this.label = 'SIE';
       this.pitch = 580;
       this.reset();
+    }
+
+    get label() {
+      return G.t('player.label');
     }
 
     reset() {
@@ -70,7 +57,7 @@
     cheer(delay) {
       this.cheerTimer = 2.6;
       if (!G.Dialog.hasFinal()) {
-        G.Dialog.say(this, G.pick(CHEER_LINES), {
+        G.Dialog.say(this, G.tp('player.cheerLines'), {
           kind: 'speech', color: '#1b6b3a', life: 3.2, rate: 14, delay: delay || 0, pitch: this.pitch,
         });
       }
@@ -131,7 +118,7 @@
         G.Audio.growl();
         G.vibrate(60);
         game.shake(5);
-        fx.text(this.x + 110, G.FLOOR_Y - 135, '*GRUMML*', { color: '#ffb347', size: 22 });
+        fx.text(this.x + 110, G.FLOOR_Y - 135, G.t('player.growl'), { color: '#ffb347', size: 22 });
       }
 
       const wantMode = input.loud ? 'loud' : input.silent ? 'silent' : null;
@@ -152,15 +139,15 @@
           const side = G.pick([-1, 1]) * G.rand(70, 110);
           if (next === 'loud') {
             G.Audio.startFart(this.pressure);
-            fx.text(this.x + side, G.FLOOR_Y - 115, G.pick(SOUND_WORDS), { color: '#c6f06b', size: 26 });
+            fx.text(this.x + side, G.FLOOR_Y - 115, G.tp('player.soundWords'), { color: '#c6f06b', size: 26 });
           } else {
             G.Audio.startHiss(this.pressure);
-            fx.text(this.x + side, G.FLOOR_Y - 115, G.pick(SILENT_WORDS), { color: '#b9c98a', size: 18 });
+            fx.text(this.x + side, G.FLOOR_Y - 115, G.tp('player.silentWords'), { color: '#b9c98a', size: 18 });
           }
         } else if (finishedGas) {
           this.wipeTimer = 0.9;
           if (this.cheerTimer <= 0 && !G.Dialog.hasFinal()) {
-            G.Dialog.say(this, G.pick(DONE_LINES), { kind: 'speech', color: '#2b2b2b', life: 2.1, pitch: this.pitch });
+            G.Dialog.say(this, G.tp('player.doneLines'), { kind: 'speech', color: '#2b2b2b', life: 2.1, pitch: this.pitch });
           }
         }
       }
@@ -229,7 +216,7 @@
 
       if (this.pressure > 0.78 && !this.releasing && this.thoughtCd <= 0 && this.cheerTimer <= 0 && !G.Dialog.hasFinal()) {
         this.thoughtCd = 8.5;
-        G.Dialog.say(this, G.pick(THOUGHTS), { kind: 'thought', life: 2.0, pitch: this.pitch });
+        G.Dialog.say(this, G.tp('player.thoughts'), { kind: 'thought', life: 2.0, pitch: this.pitch });
       }
 
       if (this.cheerTimer > 1.1) this.mood = 'cheer';

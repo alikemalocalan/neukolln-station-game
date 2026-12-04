@@ -7,12 +7,6 @@
   const app = $('app'), wrap = $('wrap'), canvas = $('game');
   const ctx = canvas.getContext('2d');
 
-  const REASONS = {
-    caught: ['ERWISCHT!', 'Jemand stand direkt neben ihr – und weit und breit kein Zug, der das Geräusch übertönt hätte.'],
-    smell: ['AM GERUCH ERKANNT!', 'Die Geruchswolke hing noch in der Luft. Alle wussten sofort, wer es war.'],
-    silent: ['ZU VIEL GESCHLICHEN!', 'Leise war er zwar – aber wer daneben steht, riecht es trotzdem!'],
-    burst: ['GEPLATZT!', 'Sie konnte es nicht mehr halten … der ganze Bahnsteig hat es gehört!'],
-  };
   const TITLE_COLORS = { caught: '#e5413b', smell: '#8fd16a', silent: '#8aa845', burst: '#f2b134' };
 
   let overAt = 0;
@@ -33,7 +27,13 @@
     c.style.height = 'calc(var(--u) * ' + c.height + 'px)';
     el.appendChild(c);
   }
-  pixelHeading($('title'), 'SCHAS-ALARM', 7, '#6cc04a');
+  function renderPixelHeadings() {
+    pixelHeading($('title'), G.t('menu.title'), 7, '#6cc04a');
+    pixelHeading($('pause-title'), G.t('pause.title'), 7, '#f2b134');
+    pixelHeading($('board-title'), G.t('board.title'), 6, '#ffd86b');
+  }
+  G.I18n.applyDom();
+  renderPixelHeadings();
 
   /* ---------- Handy: Vollbild + Querformat ---------- */
   const fsEl = document.documentElement;
@@ -51,8 +51,6 @@
   }
   if (G.isTouch && canFullscreen) $('btn-full').hidden = false;
   $('btn-full').addEventListener('click', goFullscreen);
-  pixelHeading($('pause-title'), 'PAUSE', 7, '#f2b134');
-  pixelHeading($('board-title'), 'BESTENLISTE', 6, '#ffd86b');
 
   /* ---------- Skalierung: 16:9, Safe-Area abziehen & ganzzahlige Pixelgröße ---------- */
   function fit() {
@@ -94,7 +92,7 @@
 
   function updateWorldBest() {
     if (G.Scores.mode() === 'global' && G.Scores.bestScore() > 0) {
-      $('menu-world').textContent = G.Scores.bestScore().toLocaleString('de-DE');
+      $('menu-world').textContent = G.Scores.bestScore().toLocaleString(G.I18n.locale());
       $('menu-world-wrap').style.display = 'inline';
     } else {
       $('menu-world-wrap').style.display = 'none';
@@ -103,8 +101,9 @@
 
   function renderBoard() {
     const rows = G.Scores.list();
+    const loc = G.I18n.locale();
     $('board-sub').textContent =
-      G.Scores.mode() === 'global' ? 'Weltweite Top 10 (Cloudflare)' : 'Lokale Top 10 auf diesem Gerät';
+      G.Scores.mode() === 'global' ? G.t('board.globalSub') : G.t('board.localSub');
     const tbody = $('board-rows');
     tbody.textContent = '';
     rows.forEach((r, idx) => {
@@ -120,9 +119,9 @@
       const cells = [
         String(idx + 1),
         r.name,
-        r.score.toLocaleString('de-DE'),
+        r.score.toLocaleString(loc),
         String(r.trains),
-        Math.floor(r.time) + ' s',
+        Math.floor(r.time) + ' ' + G.t('over.timeUnit'),
       ];
       cells.forEach((val) => {
         const td = document.createElement('td');
@@ -177,7 +176,7 @@
   function toMenu() {
     G.Audio.click();
     game.toMenu();
-    $('menu-best').textContent = game.best.toLocaleString('de-DE');
+    $('menu-best').textContent = game.best.toLocaleString(G.I18n.locale());
     updateWorldBest();
     show('menu');
     refreshScores();
@@ -197,13 +196,16 @@
   function showOver(r) {
     lastResult = r;
     savedEntry = null;
-    const [title, text] = REASONS[r.reason] || REASONS.caught;
+    const reasonKey = G.I18n.raw('over.reasons.' + r.reason) ? r.reason : 'caught';
+    const title = G.t('over.reasons.' + reasonKey + '.title');
+    const text = G.t('over.reasons.' + reasonKey + '.text');
+    const loc = G.I18n.locale();
     pixelHeading($('over-title'), title, title.length > 12 ? 5 : 7, TITLE_COLORS[r.reason] || '#e5413b');
     $('over-reason').textContent = text;
     $('over-trains').textContent = String(r.trains);
-    $('over-score').textContent = r.score.toLocaleString('de-DE');
-    $('over-best').textContent = r.best.toLocaleString('de-DE');
-    $('over-time').textContent = Math.floor(r.time) + ' s';
+    $('over-score').textContent = r.score.toLocaleString(loc);
+    $('over-best').textContent = r.best.toLocaleString(loc);
+    $('over-time').textContent = Math.floor(r.time) + ' ' + G.t('over.timeUnit');
     $('over-level').textContent = String(r.level);
     $('over-new').style.display = r.newRecord ? 'block' : 'none';
 
@@ -226,30 +228,29 @@
     const saveBtn = $('btn-score-save');
     saveBtn.disabled = true;
     msgEl.className = 'score-msg show';
-    msgEl.textContent = 'Wird gespeichert …';
+    msgEl.textContent = G.t('board.saving');
 
     G.Scores.submit($('score-name').value, lastResult).then((res) => {
       if (!res.ok) {
         saveBtn.disabled = false;
         msgEl.className = 'score-msg show err';
-        if (res.error === 'INVALID_NAME') msgEl.textContent = 'Bitte 2–12 Zeichen eingeben.';
-        else if (res.error === 'IMPLAUSIBLE_SCORE') msgEl.textContent = 'Punktzahl ungültig.';
-        else msgEl.textContent = 'Speichern fehlgeschlagen.';
+        if (res.error === 'INVALID_NAME') msgEl.textContent = G.t('board.errInvalidName');
+        else if (res.error === 'IMPLAUSIBLE_SCORE') msgEl.textContent = G.t('board.errImplausible');
+        else msgEl.textContent = G.t('board.errFailed');
         return;
       }
       savedEntry = res.entry;
       $('score-submit').classList.remove('show');
-      const rankTxt = res.rank ? 'Platz ' + res.rank + ' — ' : '';
+      const rankTxt = res.rank ? G.t('board.rankPrefix', { rank: res.rank }) : '';
       msgEl.className = 'score-msg show';
-      msgEl.textContent =
-        rankTxt + (res.mode === 'global' ? 'in der Welt-Bestenliste gespeichert!' : 'lokal gespeichert!');
+      msgEl.textContent = rankTxt + (res.mode === 'global' ? G.t('board.savedGlobal') : G.t('board.savedLocal'));
       updateWorldBest();
     });
   }
 
   function updateMuteIcon() {
     const m = G.Audio.isMuted();
-    $('btn-mute').textContent = m ? 'TON: AUS' : 'TON: AN';
+    $('btn-mute').textContent = m ? G.t('ui.soundOff') : G.t('ui.soundOn');
   }
 
   $('btn-start').addEventListener('click', start);
@@ -307,7 +308,19 @@
     requestAnimationFrame(frame);
   }
 
-  $('menu-best').textContent = game.best.toLocaleString('de-DE');
+  G.UI = {
+    refreshLang() {
+      G.I18n.applyDom();
+      renderPixelHeadings();
+      updateMuteIcon();
+      $('menu-best').textContent = game.best.toLocaleString(G.I18n.locale());
+      updateWorldBest();
+      if (activeScreen === 'board') renderBoard();
+      if (activeScreen === 'over' && lastResult) showOver(lastResult);
+    },
+  };
+
+  $('menu-best').textContent = game.best.toLocaleString(G.I18n.locale());
   updateMuteIcon();
   show('menu');
   refreshScores();

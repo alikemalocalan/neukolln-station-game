@@ -4,7 +4,6 @@
   const G = window.G;
 
   const CAR_W = 402; // 268 * 1.5
-  const LINES = ['S41 RING >', 'S42 RING >', 'S47 SPINDLER.', 'S46 WUSTERH.'];
 
   class Trains {
     constructor() {
@@ -14,7 +13,8 @@
     reset() {
       this.state = 'idle';
       this.timer = G.rand(6, 8);
-      this.lineLabel = 'S41 RING >';
+      const lines = G.I18n && G.I18n.raw('train.lines');
+      this.lineLabel = Array.isArray(lines) && lines.length ? lines[0] : 'S41 RING >';
       this.x = 0;
       this.dir = 1;
       this.cars = 4;
@@ -43,7 +43,7 @@
       if (this.state === 'idle' && this.timer <= 0) {
         this.state = 'announce';
         this.timer = 1.8;
-        this.lineLabel = G.pick(LINES);
+        this.lineLabel = G.tp('train.lines');
         if (!quiet) G.Audio.chime();
         if (events) events.emit('train:announce', { line: this.lineLabel });
       } else if (this.state === 'announce' && this.timer <= 0) {

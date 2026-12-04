@@ -13,45 +13,45 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <p id="rotate">BITTE HANDY QUER HALTEN!</p>
+  <p id="rotate" data-i18n="ui.rotateHint">BITTE HANDY QUER HALTEN!</p>
   <div id="app">
     <div id="wrap" data-state="menu">
-      <canvas id="game" aria-label="SCHAS-ALARM Spielfeld"></canvas>
+      <canvas id="game" data-i18n-aria="meta.canvasAria" aria-label="SCHAS-ALARM Spielfeld"></canvas>
 
       <div class="topbar">
-        <button id="btn-back" class="icon" title="Zurück zum Menü (Esc)">ZURÜCK</button>
-        <button id="btn-pause" class="icon" title="Pause (P)">PAUSE</button>
-        <button id="btn-mute" class="icon" title="Ton an/aus (M)">TON: AN</button>
-        <button id="btn-full" class="icon" title="Vollbild" hidden>VOLLBILD</button>
+        <button id="btn-back" class="icon" data-i18n="ui.back" data-i18n-title="ui.backHint" title="Zurück zum Menü (Esc)">ZURÜCK</button>
+        <button id="btn-pause" class="icon" data-i18n="ui.pause" data-i18n-title="ui.pauseHint" title="Pause (P)">PAUSE</button>
+        <button id="btn-mute" class="icon" data-i18n-title="ui.muteHint" title="Ton an/aus (M)">TON: AN</button>
+        <button id="btn-full" class="icon" data-i18n="ui.fullscreen" data-i18n-title="ui.fullscreen" title="Vollbild" hidden>VOLLBILD</button>
       </div>
 
       <div id="menu" class="overlay show">
         <div class="card">
           <h1 id="title">SCHAS-ALARM</h1>
-          <p class="tag">S-BAHNHOF NEUKÖLLN · BAHNSTEIG</p>
-          <p class="sub">Sie wartet auf die S-Bahn und muss dringend einen fahren lassen. Aber bloß nicht, wenn jemand daneben steht – sonst wird es richtig peinlich!</p>
+          <p class="tag" data-i18n="menu.tag">S-BAHNHOF NEUKÖLLN · BAHNSTEIG</p>
+          <p class="sub" data-i18n="menu.intro">Sie wartet auf die S-Bahn und muss dringend einen fahren lassen. Aber bloß nicht, wenn jemand daneben steht – sonst wird es richtig peinlich!</p>
           <ul class="howto">
-            <li><b>LAUT:</b> <kbd>LEERTASTE</kbd> / rechte Seite <b>halten</b> → kräftig: geht schnell, riecht nur kurz. Steht jemand im <b class="red">Kreis</b> → <b>erwischt!</b></li>
-            <li><b>LEISE:</b> <kbd>L</kbd> / <kbd>SHIFT</kbd> / linke Seite <b>halten</b> → leise: stumm, geht langsam, aber der <b>Gestank zieht weit</b>. Wer in der grünen Wolke steht, riecht es – nicht zu viel!</li>
-            <li>Fährt ein <b>Zug</b> durch, geht <b>alles</b>: laut und leise, kaum Gestank, <b>Punkte ×2</b></li>
-            <li>Ist ein <b>Obdachloser</b> auf dem Bahnsteig, bekommt er die Schuld (<b>Sündenbock +500</b>)!</li>
-            <li>Bauchdruck <b>100 %</b> = sie <b>platzt</b>. Der Gestank bleibt eine Weile hängen.</li>
-            <li>Lange durchhalten = <b>Combo</b>. Die Anzeige verrät, wann der nächste Zug kommt.</li>
+            <li data-i18n-html="menu.howto1"><b>LAUT:</b> <kbd>LEERTASTE</kbd> / rechte Seite <b>halten</b> → kräftig: geht schnell, riecht nur kurz. Steht jemand im <b class="red">Kreis</b> → <b>erwischt!</b></li>
+            <li data-i18n-html="menu.howto2"><b>LEISE:</b> <kbd>L</kbd> / <kbd>SHIFT</kbd> / linke Seite <b>halten</b> → leise: stumm, geht langsam, aber der <b>Gestank zieht weit</b>. Wer in der grünen Wolke steht, riecht es – nicht zu viel!</li>
+            <li data-i18n-html="menu.howto3">Fährt ein <b>Zug</b> durch, geht <b>alles</b>: laut und leise, kaum Gestank, <b>Punkte ×2</b></li>
+            <li data-i18n-html="menu.howto4">Ist ein <b>Obdachloser</b> auf dem Bahnsteig, bekommt er die Schuld (<b>Sündenbock +500</b>)!</li>
+            <li data-i18n-html="menu.howto5">Bauchdruck <b>100 %</b> = sie <b>platzt</b>. Der Gestank bleibt eine Weile hängen.</li>
+            <li data-i18n-html="menu.howto6">Lange durchhalten = <b>Combo</b>. Die Anzeige verrät, wann der nächste Zug kommt.</li>
           </ul>
           <div class="menu-actions">
-            <button id="btn-start" class="big">LOS!</button>
-            <button id="btn-watch" class="big watch">ZÜGE SCHAUEN</button>
-            <button id="btn-board" class="big gold">BESTENLISTE</button>
+            <button id="btn-start" class="big" data-i18n="menu.start">LOS!</button>
+            <button id="btn-watch" class="big watch" data-i18n="menu.watch">ZÜGE SCHAUEN</button>
+            <button id="btn-board" class="big gold" data-i18n="menu.board">BESTENLISTE</button>
           </div>
-          <p class="best">Rekord: <b id="menu-best">0</b><span id="menu-world-wrap" style="display:none"> · Weltrekord: <b id="menu-world">0</b></span></p>
+          <p class="best"><span data-i18n="menu.best">Rekord</span>: <b id="menu-best">0</b><span id="menu-world-wrap" style="display:none"> · <span data-i18n="menu.worldBest">Weltrekord</span>: <b id="menu-world">0</b></span></p>
         </div>
       </div>
 
       <div id="pause" class="overlay">
         <div class="card">
           <h2 id="pause-title">PAUSE</h2>
-          <button id="btn-resume" class="big">WEITER</button>
-          <button id="btn-menu" class="small">Hauptmenü</button>
+          <button id="btn-resume" class="big" data-i18n="pause.resume">WEITER</button>
+          <button id="btn-menu" class="small" data-i18n="pause.mainMenu">Hauptmenü</button>
         </div>
       </div>
 
@@ -59,54 +59,56 @@
         <div class="card">
           <h2 id="over-title">ERWISCHT!</h2>
           <p id="over-reason" class="sub"></p>
-          <p class="tag">ZÜGE ABGEWARTET: <b id="over-trains">0</b></p>
+          <p class="tag"><span data-i18n="over.trainsLabel">ZÜGE ABGEWARTET</span>: <b id="over-trains">0</b></p>
           <div class="stats">
-            <div><span>Punkte</span><b id="over-score">0</b></div>
-            <div><span>Rekord</span><b id="over-best">0</b></div>
-            <div><span>Zeit</span><b id="over-time">0</b></div>
-            <div><span>Level</span><b id="over-level">1</b></div>
+            <div><span data-i18n="over.score">Punkte</span><b id="over-score">0</b></div>
+            <div><span data-i18n="over.best">Rekord</span><b id="over-best">0</b></div>
+            <div><span data-i18n="over.time">Zeit</span><b id="over-time">0</b></div>
+            <div><span data-i18n="over.level">Level</span><b id="over-level">1</b></div>
           </div>
-          <p id="over-new" class="new">★ NEUER REKORD! ★</p>
+          <p id="over-new" class="new" data-i18n="over.newRecord">★ NEUER REKORD! ★</p>
           <form id="score-submit" class="score-submit" autocomplete="off">
-            <label for="score-name">Bestenliste:</label>
-            <input id="score-name" type="text" maxlength="12" placeholder="DEIN NAME" autocomplete="nickname" spellcheck="false" />
-            <button id="btn-score-save" type="submit" class="small save">EINTRAGEN</button>
+            <label for="score-name" data-i18n="over.boardPrompt">Bestenliste:</label>
+            <input id="score-name" type="text" maxlength="12" data-i18n-placeholder="over.namePlaceholder" placeholder="DEIN NAME" autocomplete="nickname" spellcheck="false" />
+            <button id="btn-score-save" type="submit" class="small save" data-i18n="over.save">EINTRAGEN</button>
           </form>
           <p id="score-msg" class="score-msg"></p>
           <div class="over-actions">
-            <button id="btn-restart" class="big">NOCHMAL!</button>
-            <button id="btn-over-board" class="big gold">BESTENLISTE</button>
+            <button id="btn-restart" class="big" data-i18n="over.restart">NOCHMAL!</button>
+            <button id="btn-over-board" class="big gold" data-i18n="menu.board">BESTENLISTE</button>
           </div>
-          <button id="btn-menu2" class="small">Hauptmenü</button>
+          <button id="btn-menu2" class="small" data-i18n="pause.mainMenu">Hauptmenü</button>
         </div>
       </div>
 
       <div id="board" class="overlay">
         <div class="card board-card">
           <h2 id="board-title">BESTENLISTE</h2>
-          <p id="board-sub" class="sub">Top 10 am Bahnsteig</p>
+          <p id="board-sub" class="sub" data-i18n="board.defaultSub">Top 10 am Bahnsteig</p>
           <div class="board-wrap">
             <table class="board-table">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th>Name</th>
-                  <th>Punkte</th>
-                  <th>Züge</th>
-                  <th>Zeit</th>
+                  <th data-i18n="board.colRank">#</th>
+                  <th data-i18n="board.colName">Name</th>
+                  <th data-i18n="board.colScore">Punkte</th>
+                  <th data-i18n="board.colTrains">Züge</th>
+                  <th data-i18n="board.colTime">Zeit</th>
                 </tr>
               </thead>
               <tbody id="board-rows"></tbody>
             </table>
           </div>
-          <p id="board-empty" class="board-empty">Noch keine Einträge — starte eine Runde!</p>
-          <button id="btn-board-close" class="big">ZURÜCK</button>
+          <p id="board-empty" class="board-empty" data-i18n="board.empty">Noch keine Einträge — starte eine Runde!</p>
+          <button id="btn-board-close" class="big" data-i18n="ui.back">ZURÜCK</button>
         </div>
       </div>
     </div>
   </div>
 
   <script src="js/utils.js"></script>
+  <script src="js/core/i18n.js"></script>
+  <script src="js/data/lang/de.js"></script>
   <script src="js/core/events.js"></script>
   <script src="js/core/registry.js"></script>
   <script src="js/pixelfont.js"></script>

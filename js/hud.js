@@ -33,7 +33,7 @@
     }
   }
 
-  const fmt = (n) => Math.floor(n).toLocaleString('de-DE');
+  const fmt = (n) => Math.floor(n).toLocaleString(G.I18n.locale());
 
   G.HUD = {
     draw(ctx, g) {
@@ -42,7 +42,7 @@
 
       // Punkte
       panel(ctx, 15, 15, 216, 63);
-      P(ctx, 'PUNKTE', 27, 24, { scale: 2, color: '#ffd86b' });
+      P(ctx, G.t('hud.score'), 27, 24, { scale: 2, color: '#ffd86b' });
       P(ctx, fmt(g.score), 27, 42, { scale: 4, color: '#ffffff' });
       if (p.releasing && p.combo > 1) {
         P(ctx, 'X' + String(p.combo).replace('.', ','), 219, 24, { scale: 2, color: '#9be15d', align: 'right' });
@@ -50,9 +50,9 @@
 
       // Level + Rekord
       panel(ctx, W - 216, 15, 201, 63);
-      P(ctx, 'LEVEL', W - 204, 24, { scale: 2, color: '#8fd3ff' });
+      P(ctx, G.t('hud.level'), W - 204, 24, { scale: 2, color: '#8fd3ff' });
       P(ctx, String(g.level), W - 204, 42, { scale: 4, color: '#ffffff' });
-      P(ctx, 'REKORD', W - 27, 24, { scale: 2, color: '#ffd86b', align: 'right' });
+      P(ctx, G.t('hud.best'), W - 27, 24, { scale: 2, color: '#ffd86b', align: 'right' });
       P(ctx, fmt(Math.max(g.best, g.score)), W - 27, 45, { scale: 3, color: '#ffffff', align: 'right' });
 
       // Bauchdruck
@@ -65,8 +65,8 @@
       const px = 15 + jx, py = H - 84 + jy;
       panel(ctx, px, py, 306, 66);
       const blink = pr > 0.8 && Math.floor(g.clock * 6) % 2 === 0;
-      P(ctx, 'BAUCHDRUCK', px + 12, py + 12, { scale: 2, color: '#ffffff' });
-      P(ctx, (pr > 0.8 ? 'HILFE! ' : '') + Math.floor(pr * 100) + '%', px + 294, py + 12, {
+      P(ctx, G.t('hud.pressure'), px + 12, py + 12, { scale: 2, color: '#ffffff' });
+      P(ctx, (pr > 0.8 ? G.t('hud.help') + ' ' : '') + Math.floor(pr * 100) + '%', px + 294, py + 12, {
         scale: 2, color: blink ? '#ff5c5c' : '#cfcfcf', align: 'right',
       });
       segBar(ctx, px + 12, py + 33, 282, 21, pr, 20, (f) =>
@@ -75,24 +75,24 @@
       // Verdacht + Lage am Bahnsteig
       const sx = W - 255, sy = H - 84;
       panel(ctx, sx, sy, 240, 66);
-      P(ctx, 'VERDACHT', sx + 12, sy + 12, { scale: 2, color: '#ffffff' });
+      P(ctx, G.t('hud.suspicion'), sx + 12, sy + 12, { scale: 2, color: '#ffffff' });
       const zs = g.zoneState;
       const on = Math.floor(g.clock * 5) % 2 === 0;
-      let status = 'FREI', sc = '#8be07a';
+      let status = G.t('hud.status.free'), sc = '#8be07a';
       if (zs === 'train') {
-        status = 'JETZT!';
+        status = G.t('hud.status.train');
         sc = on ? '#5fd0ff' : '#ffffff';
       } else if (zs === 'ending') {
-        status = 'GLEICH WEG!';
+        status = G.t('hud.status.ending');
         sc = on ? '#ffd23f' : '#ff6b6b';
       } else if (zs === 'sniff') {
-        status = 'STINKT!';
+        status = G.t('hud.status.sniff');
         sc = on ? '#ff8a3d' : '#ff6b6b';
       } else if (zs === 'near') {
-        status = 'ACHTUNG!';
+        status = G.t('hud.status.near');
         sc = '#ff6b6b';
       } else if (zs === 'announce') {
-        status = 'ZUG KOMMT';
+        status = G.t('hud.status.announce');
         sc = '#ffd23f';
       }
       P(ctx, status, sx + 228, sy + 12, { scale: 2, color: sc, align: 'right' });
@@ -131,8 +131,8 @@
           P(ctx, sub, x + 153, 413, { scale: 2, color: '#ffffff', outline: '#1b1b1b', align: 'center', baseline: 'middle' });
           ctx.restore();
         };
-        pad(15, 'LEISE', 'HALTEN · SCHLEICHER', inp.silent, '#8aa845');
-        pad(W - 321, 'LAUT', 'HALTEN · KRÄFTIG', inp.loud, '#5fd0ff');
+        pad(15, G.t('hud.pads.silent'), G.t('hud.pads.silentSub'), inp.silent, '#8aa845');
+        pad(W - 321, G.t('hud.pads.loud'), G.t('hud.pads.loudSub'), inp.loud, '#5fd0ff');
       }
 
       // Start-Hinweis (bleibt unter dem DB-Anzeiger und oberhalb ihres Kopfs bei y≈264)
@@ -140,14 +140,12 @@
         ctx.save();
         ctx.globalAlpha = Math.min(1, 8 - g.time);
         panel(ctx, W / 2 - 351, 160, 702, 86);
-        const how = G.isTouch
-          ? 'LINKS HALTEN = LEISE  ·  RECHTS HALTEN = LAUT'
-          : 'LEERTASTE = LAUT  ·  L ODER SHIFT = LEISE';
+        const how = G.isTouch ? G.t('hud.hint.touch') : G.t('hud.hint.desktop');
         const line = (str, y, color) => P(ctx, str, W / 2, y, { scale: 2, color, align: 'center', baseline: 'middle' });
         line(how, 174, '#ffd86b');
-        line('LAUT: NUR WENN NIEMAND IM KREIS IST – ODER BEIM ZUG!', 192, '#ffffff');
-        line('LEISE: GEHT LANGSAM, RIECHT ABER WEIT – NICHT ZU VIEL!', 210, '#b6e36a');
-        line('FÄHRT EIN ZUG DURCH, GEHT ALLES · OBDACHLOSER = SÜNDENBOCK!', 228, '#5fd0ff');
+        line(G.t('hud.hint.line1'), 192, '#ffffff');
+        line(G.t('hud.hint.line2'), 210, '#b6e36a');
+        line(G.t('hud.hint.line3'), 228, '#5fd0ff');
         ctx.restore();
       }
 

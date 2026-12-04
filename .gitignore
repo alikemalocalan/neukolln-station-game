@@ -1,2 +1,10 @@
 .DS_Store
 shot.png
+
+# Cloudflare config & secrets (never commit)
+wrangler.toml
+wrangler.json
+wrangler.jsonc
+.wrangler/
+.dev.vars
+.dev.vars.*

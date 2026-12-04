@@ -96,9 +96,12 @@ The scripts load in this exact order from `index.html`. Each file is an IIFE tha
 | `js/player.js` | ~220 | Front-facing Berlin street style woman at `(G.ZONE.x, G.FLOOR_Y)`: pressure, release, smell, combo, moods, thought balloons | `G.Player { pressure, smell, smellR, smellSource, mode, releasing, combo, loud, mood, update, stop, draw }` |
 | `js/hud.js` | ~160 | Pixel HUD on the UI layer | Score, level/record, BAUCHDRUCK bar, VERDACHT bar with status, touch pads, level banner, start hint (first 8 s, y 160..246) |
 | `js/game.js` | ~270 | 1D side-view rules, scapegoat slow-mo/grace, state machine, two-layer rendering | `G.Game(canvasCtx, hooks)`, `start, toMenu, pause, resume, update, draw, onRelease, triggerScapegoat, lose, zoneState, sniffing` |
-| `js/main.js` | ~180 | Bootstrapping: fit/scale, rAF loop, menus/overlays, fullscreen, keys | `REASONS` texts, `pixelHeading`, `goFullscreen()`, `fit()` |
-| `index.html` | | DOM overlays: `#menu`, `#pause`, `#over`, topbar buttons, rotate hint | |
+| `js/scores.js` | ~195 | Top-10 leaderboard client: Cloudflare `/api/scores` on `http(s):` + local `localStorage['pupsAlarm.board']` fallback | `G.Scores { load, submit, isHighScore, sanitizeName, list, mode, storage, bestScore, lastName }` |
+| `js/main.js` | ~270 | Bootstrapping: fit/scale, rAF loop, menus/overlays, leaderboard UI, fullscreen, keys | `REASONS` texts, `pixelHeading`, `goFullscreen()`, `fit()`, `openBoard()`, `submitScore()` |
+| `index.html` | | DOM overlays: `#menu`, `#pause`, `#over`, `#board`, topbar buttons, rotate hint | |
 | `css/style.css` | | Pixel UI. Every size is `calc(var(--u) * Npx)`, so the UI scales with the canvas | |
+| `functions/api/scores.js` | ~10 | Cloudflare Pages Functions entry (`/api/scores`) delegating to `cloudflare/src/scores_core.js` | `onRequest` |
+| `cloudflare/` | | Standalone Worker + D1/KV leaderboard backend & setup docs (`src/scores_core.js`, `src/index.js`, `schema.sql`, `wrangler.toml`, `README.md`) | `handleScoresRequest` |
 | `tools/sim.js` | | Headless bot balance simulation | |
 | `tools/shot.html` | | Visual test page for headless Chrome | |
 | `js/teacher.js`, `js/inspector.js` | | **DEAD CODE.** Unreferenced leftovers, safe to delete | |
@@ -362,7 +365,8 @@ when a child farts).
 - Keep `localStorage` key names.
 - The user's environment is a MacBook. Installing tools is allowed if needed.
   Destructive `rm` may be denied: give the user the command instead.
-- Delivery: static files (`index.html`, `css/`, `js/`). `tools/` is optional and not needed in
+- Delivery: static files (`index.html`, `css/`, `js/`) plus optional Cloudflare Pages Functions
+  (`functions/`) / standalone Worker (`cloudflare/`). `tools/` is optional and not needed in
   production. Embed with `<iframe allow="fullscreen">`.
 
 ---

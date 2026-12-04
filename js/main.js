@@ -16,6 +16,10 @@
   const TITLE_COLORS = { caught: '#e5413b', smell: '#8fd16a', silent: '#8aa845', burst: '#f2b134' };
 
   let overAt = 0;
+  let lastResult = null;
+  let savedEntry = null;
+  let activeScreen = 'menu';
+  let boardReturn = 'menu';
   const game = new G.Game(ctx, { onGameOver: showOver });
   G.Input.init(canvas);
 
@@ -48,6 +52,7 @@
   if (G.isTouch && canFullscreen) $('btn-full').hidden = false;
   $('btn-full').addEventListener('click', goFullscreen);
   pixelHeading($('pause-title'), 'PAUSE', 7, '#f2b134');
+  pixelHeading($('board-title'), 'BESTENLISTE', 6, '#ffd86b');
 
   /* ---------- Skalierung: 16:9, Safe-Area abziehen & ganzzahlige Pixelgröße ---------- */
   function fit() {
@@ -82,8 +87,73 @@
 
   /* ---------- Bildschirme ---------- */
   function show(id, stateName) {
-    ['menu', 'pause', 'over'].forEach((o) => $(o).classList.toggle('show', o === id));
+    activeScreen = id;
+    ['menu', 'pause', 'over', 'board'].forEach((o) => $(o).classList.toggle('show', o === id));
     wrap.dataset.state = stateName || id || 'playing';
+  }
+
+  function updateWorldBest() {
+    if (G.Scores.mode() === 'global' && G.Scores.bestScore() > 0) {
+      $('menu-world').textContent = G.Scores.bestScore().toLocaleString('de-DE');
+      $('menu-world-wrap').style.display = 'inline';
+    } else {
+      $('menu-world-wrap').style.display = 'none';
+    }
+  }
+
+  function renderBoard() {
+    const rows = G.Scores.list();
+    $('board-sub').textContent =
+      G.Scores.mode() === 'global' ? 'Weltweite Top 10 (Cloudflare)' : 'Lokale Top 10 auf diesem Gerät';
+    const tbody = $('board-rows');
+    tbody.textContent = '';
+    rows.forEach((r, idx) => {
+      const tr = document.createElement('tr');
+      if (
+        savedEntry &&
+        r.name === savedEntry.name &&
+        r.score === savedEntry.score &&
+        (!savedEntry.createdAt || r.createdAt === savedEntry.createdAt)
+      ) {
+        tr.className = 'me';
+      }
+      const cells = [
+        String(idx + 1),
+        r.name,
+        r.score.toLocaleString('de-DE'),
+        String(r.trains),
+        Math.floor(r.time) + ' s',
+      ];
+      cells.forEach((val) => {
+        const td = document.createElement('td');
+        td.textContent = val;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    const wrapEl = document.querySelector('#board .board-wrap');
+    if (wrapEl) wrapEl.style.display = rows.length ? 'block' : 'none';
+    $('board-empty').classList.toggle('show', rows.length === 0);
+  }
+
+  function refreshScores() {
+    return G.Scores.load().then(() => {
+      updateWorldBest();
+      if (activeScreen === 'board') renderBoard();
+    });
+  }
+
+  function openBoard(fromScreen) {
+    boardReturn = fromScreen || (activeScreen === 'over' ? 'over' : 'menu');
+    G.Audio.click();
+    renderBoard();
+    show('board', 'board');
+    refreshScores();
+  }
+
+  function closeBoard() {
+    G.Audio.click();
+    show(boardReturn === 'over' ? 'over' : 'menu');
   }
 
   function start() {
@@ -108,7 +178,9 @@
     G.Audio.click();
     game.toMenu();
     $('menu-best').textContent = game.best.toLocaleString('de-DE');
+    updateWorldBest();
     show('menu');
+    refreshScores();
   }
 
   function pause() {
@@ -123,6 +195,8 @@
   }
 
   function showOver(r) {
+    lastResult = r;
+    savedEntry = null;
     const [title, text] = REASONS[r.reason] || REASONS.caught;
     pixelHeading($('over-title'), title, title.length > 12 ? 5 : 7, TITLE_COLORS[r.reason] || '#e5413b');
     $('over-reason').textContent = text;
@@ -132,8 +206,45 @@
     $('over-time').textContent = Math.floor(r.time) + ' s';
     $('over-level').textContent = String(r.level);
     $('over-new').style.display = r.newRecord ? 'block' : 'none';
+
+    const eligible = G.Scores.isHighScore(r.score, r.newRecord);
+    $('score-submit').classList.toggle('show', eligible);
+    $('score-name').value = G.Scores.lastName();
+    $('btn-score-save').disabled = false;
+    $('score-msg').className = 'score-msg';
+    $('score-msg').textContent = '';
+
     overAt = performance.now();
     show('over');
+    refreshScores();
+  }
+
+  function submitScore(e) {
+    if (e) e.preventDefault();
+    if (!lastResult) return;
+    const msgEl = $('score-msg');
+    const saveBtn = $('btn-score-save');
+    saveBtn.disabled = true;
+    msgEl.className = 'score-msg show';
+    msgEl.textContent = 'Wird gespeichert …';
+
+    G.Scores.submit($('score-name').value, lastResult).then((res) => {
+      if (!res.ok) {
+        saveBtn.disabled = false;
+        msgEl.className = 'score-msg show err';
+        if (res.error === 'INVALID_NAME') msgEl.textContent = 'Bitte 2–12 Zeichen eingeben.';
+        else if (res.error === 'IMPLAUSIBLE_SCORE') msgEl.textContent = 'Punktzahl ungültig.';
+        else msgEl.textContent = 'Speichern fehlgeschlagen.';
+        return;
+      }
+      savedEntry = res.entry;
+      $('score-submit').classList.remove('show');
+      const rankTxt = res.rank ? 'Platz ' + res.rank + ' — ' : '';
+      msgEl.className = 'score-msg show';
+      msgEl.textContent =
+        rankTxt + (res.mode === 'global' ? 'in der Welt-Bestenliste gespeichert!' : 'lokal gespeichert!');
+      updateWorldBest();
+    });
   }
 
   function updateMuteIcon() {
@@ -143,6 +254,10 @@
 
   $('btn-start').addEventListener('click', start);
   $('btn-watch').addEventListener('click', watch);
+  $('btn-board').addEventListener('click', () => openBoard('menu'));
+  $('btn-over-board').addEventListener('click', () => openBoard('over'));
+  $('btn-board-close').addEventListener('click', closeBoard);
+  $('score-submit').addEventListener('submit', submitScore);
   $('btn-back').addEventListener('click', toMenu);
   $('btn-restart').addEventListener('click', start);
   $('btn-resume').addEventListener('click', resume);
@@ -156,6 +271,7 @@
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.repeat) return;
     const k = e.code;
     if (k === 'KeyM') {
@@ -163,14 +279,16 @@
       G.Audio.toggleMute();
       updateMuteIcon();
     } else if (k === 'KeyP' || k === 'Escape') {
-      if (game.state === 'playing') pause();
+      if (activeScreen === 'board') closeBoard();
+      else if (game.state === 'playing') pause();
       else if (game.state === 'paused') resume();
       else if (game.state === 'watch') toMenu();
     } else if (k === 'Enter' || k === 'Space') {
-      if (game.state === 'menu') start();
+      if (activeScreen === 'board' && k === 'Enter') closeBoard();
+      else if (activeScreen === 'menu' && game.state === 'menu') start();
       else if (game.state === 'watch' && k === 'Enter') toMenu();
       else if (game.state === 'paused' && k === 'Enter') resume();
-      else if (game.state === 'over' && performance.now() - overAt > 700) start();
+      else if (activeScreen === 'over' && game.state === 'over' && performance.now() - overAt > 700) start();
     }
   });
 
@@ -192,5 +310,6 @@
   $('menu-best').textContent = game.best.toLocaleString('de-DE');
   updateMuteIcon();
   show('menu');
+  refreshScores();
   requestAnimationFrame(frame);
 })();

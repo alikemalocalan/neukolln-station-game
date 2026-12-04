@@ -41,8 +41,9 @@
           <div class="menu-actions">
             <button id="btn-start" class="big">LOS!</button>
             <button id="btn-watch" class="big watch">ZÜGE SCHAUEN</button>
+            <button id="btn-board" class="big gold">BESTENLISTE</button>
           </div>
-          <p class="best">Rekord: <b id="menu-best">0</b></p>
+          <p class="best">Rekord: <b id="menu-best">0</b><span id="menu-world-wrap" style="display:none"> · Weltrekord: <b id="menu-world">0</b></span></p>
         </div>
       </div>
 
@@ -66,8 +67,40 @@
             <div><span>Level</span><b id="over-level">1</b></div>
           </div>
           <p id="over-new" class="new">★ NEUER REKORD! ★</p>
-          <button id="btn-restart" class="big">NOCHMAL!</button>
+          <form id="score-submit" class="score-submit" autocomplete="off">
+            <label for="score-name">Bestenliste:</label>
+            <input id="score-name" type="text" maxlength="12" placeholder="DEIN NAME" autocomplete="nickname" spellcheck="false" />
+            <button id="btn-score-save" type="submit" class="small save">EINTRAGEN</button>
+          </form>
+          <p id="score-msg" class="score-msg"></p>
+          <div class="over-actions">
+            <button id="btn-restart" class="big">NOCHMAL!</button>
+            <button id="btn-over-board" class="big gold">BESTENLISTE</button>
+          </div>
           <button id="btn-menu2" class="small">Hauptmenü</button>
+        </div>
+      </div>
+
+      <div id="board" class="overlay">
+        <div class="card board-card">
+          <h2 id="board-title">BESTENLISTE</h2>
+          <p id="board-sub" class="sub">Top 10 am Bahnsteig</p>
+          <div class="board-wrap">
+            <table class="board-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Punkte</th>
+                  <th>Züge</th>
+                  <th>Zeit</th>
+                </tr>
+              </thead>
+              <tbody id="board-rows"></tbody>
+            </table>
+          </div>
+          <p id="board-empty" class="board-empty">Noch keine Einträge — starte eine Runde!</p>
+          <button id="btn-board-close" class="big">ZURÜCK</button>
         </div>
       </div>
     </div>
@@ -86,6 +119,7 @@
   <script src="js/player.js"></script>
   <script src="js/hud.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/scores.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

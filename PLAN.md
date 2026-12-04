@@ -95,7 +95,9 @@ The scripts load in this exact order from `index.html`. Each file is an IIFE tha
 | `js/dialog.js` | ~240 | Comic speech balloons above speakers' heads + typewriter + anti-overlap | `G.Dialog.reset, say(speaker,text,opts), update(dt), draw(uiCtx), hasFinal()` |
 | `js/objects/train.js` | ~105 | Side-view S-Bahn object (`idle`/`announce`/`passing`, noise cover & events) | `G.Trains` |
 | `js/scene.js` | ~510 | Flat side-view Neukölln station, wooden canopy, escalator, zone/smell rings, DB display | `G.FLOOR_Y=452`, `G.ZONE={x:480,r:165}`, `G.ESCALATOR_X=752`, `G.BIN_X=330`, `G.drawFace`, `Station` |
-| `js/crowd.js` | ~320 | 1D side-view NPCs along `G.FLOOR_Y`, Berlin street styles, Neukölln elders (40% immigrant), homeless Sandler + dog, scapegoat | `G.SMELL_MIN=0.12`, `G.Crowd { list, update, isNear, anyNear, nearest, inSmell, anyInSmell, scapegoat, triggerScapegoat, lookAll, draw }` |
+| `js/data/npcs.js` | ~155 | Pure NPC archetype definitions & all Austrian/Kiez dialect dialogue pools | `G.NpcData` |
+| `js/objects/homeless.js` | ~115 | Homeless bottle collector (*Sandler*) object: bin search, cart, dog, scapegoat blame | `G.Homeless` |
+| `js/crowd.js` | ~225 | 1D side-view crowd lifecycle, walking/waiting, smell reactions | `G.SMELL_MIN=0.12`, `G.Crowd { list, update, isNear, anyNear, nearest, inSmell, anyInSmell, scapegoat, triggerScapegoat, lookAll, draw }` |
 | `js/player.js` | ~220 | Front-facing Berlin street style woman at `(G.ZONE.x, G.FLOOR_Y)`: pressure, release, smell, combo, moods, thought balloons | `G.Player { pressure, smell, smellR, smellSource, mode, releasing, combo, loud, mood, update, stop, draw }` |
 | `js/hud.js` | ~160 | Pixel HUD on the UI layer | Score, level/record, BAUCHDRUCK bar, VERDACHT bar with status, touch pads, level banner, start hint (first 8 s, y 160..246) |
 | `js/game.js` | ~270 | 1D side-view rules, scapegoat slow-mo/grace, state machine, two-layer rendering | `G.Game(canvasCtx, hooks)`, `start, toMenu, pause, resume, update, draw, onRelease, triggerScapegoat, lose, zoneState, sniffing` |

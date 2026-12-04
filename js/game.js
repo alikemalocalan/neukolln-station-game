@@ -18,10 +18,16 @@
       this.world.height = G.WORLD_H || Math.round(G.H / G.PIX);
       this.wctx = this.world.getContext('2d');
 
+      this.events = new G.Events();
       this.station = new G.Station();
       this.crowd = new G.Crowd();
       this.player = new G.Player();
       this.fx = new G.Particles();
+      this.extras = G.Registry
+        ? G.Registry.entities()
+            .map((d) => ({ zIndex: d.zIndex, obj: d.factory(this) }))
+            .sort((a, b) => a.zIndex - b.zIndex)
+        : [];
       this.best = parseInt(G.storage.get(BEST_KEY, '0'), 10) || 0;
       this.state = 'menu';
       this.clock = 0;
@@ -48,6 +54,12 @@
       this.station.reset();
       this.crowd.reset();
       this.fx.clear();
+      if (this.extras) {
+        for (let i = 0; i < this.extras.length; i++) {
+          const e = this.extras[i].obj;
+          if (e && e.reset) e.reset(this);
+        }
+      }
       G.Dialog.reset();
     }
 
@@ -66,6 +78,7 @@
     start() {
       this.reset();
       this.state = 'playing';
+      this.events.emit('game:start', { game: this });
     }
 
     watch() {
@@ -104,6 +117,7 @@
         this.fx.text(G.ZONE.x, G.FLOOR_Y - 260, 'ZUGLÄRM X2', { color: '#5fd0ff', size: 32 });
         G.Audio.brave();
       }
+      this.events.emit('fart:' + mode, { amt, combo, points, train });
     }
 
     triggerScapegoat(sandler, fromSmell) {
@@ -116,6 +130,7 @@
       this.player.cheer(0.95);
       this.fx.text(sandler.x + 24, G.FLOOR_Y - 140, 'SÜNDENBOCK +500', { color: '#ffd23f', size: 24, life: 1.5 });
       G.Audio.blame();
+      this.events.emit('scapegoat:triggered', { sandler, fromSmell });
     }
 
     get sniffing() {
@@ -178,37 +193,37 @@
         case 'paused':
           return;
         case 'menu':
-          this.trains.update(dt, 1, true);
+          this.trains.update(dt, 1, true, this.events);
           this.crowd.update(dt, 2, 0, 0, false, this.clock);
           return;
         case 'watch':
           // Bildschirmschoner-Modus: Züge mit Ton, Leute spazieren, Sie spielt mit Haar/Handy
-          this.trains.update(dt, 2, false);
+          this.trains.update(dt, 2, false, this.events);
           if (this.trains.covering) this.shake(1.8);
           this.crowd.update(dt, 3, 0, 0, false, this.clock);
           this.player.updateWatch(dt, this.trains);
           return;
         case 'over':
-          this.trains.update(dt, this.level, true);
+          this.trains.update(dt, this.level, true, this.events);
           this.crowd.update(dt, this.level, 0, 0, true, this.time);
           return;
         case 'caught':
-          this.trains.update(dt, this.level, true);
+          this.trains.update(dt, this.level, true, this.events);
           this.crowd.update(dt, this.level, 0, 0, true, this.time);
           this.caughtTimer -= rawDt;
           if (this.caughtTimer <= 0) {
             this.state = 'over';
-            if (this.hooks.onGameOver) {
-              this.hooks.onGameOver({
-                reason: this.loseReason,
-                score: Math.floor(this.score),
-                best: this.best,
-                time: this.time,
-                level: this.level,
-                trains: this.trains.count,
-                newRecord: this.newRecord,
-              });
-            }
+            const result = {
+              reason: this.loseReason,
+              score: Math.floor(this.score),
+              best: this.best,
+              time: this.time,
+              level: this.level,
+              trains: this.trains.count,
+              newRecord: this.newRecord,
+            };
+            this.events.emit('game:over', result);
+            if (this.hooks.onGameOver) this.hooks.onGameOver(result);
           }
           return;
       }
@@ -221,16 +236,23 @@
         this.level = lvl;
         this.banner = { text: 'LEVEL ' + lvl, sub: LEVEL_SUBS[(lvl - 2) % LEVEL_SUBS.length], t: 0 };
         G.Audio.levelUp();
+        this.events.emit('level:up', { level: lvl });
       }
       this.score += dt * 5;
 
       const wasPassing = this.trains.covering;
-      this.trains.update(dt, this.level, false);
+      this.trains.update(dt, this.level, false, this.events);
       if (!this.trains.covering && wasPassing) this.trainBonusShown = false;
       if (this.trains.covering) this.shake(2.5);
 
       this.crowd.update(dt, this.level, this.player.smell, this.player.smellR, false, this.time);
       this.player.update(dt, input, this);
+      if (this.extras) {
+        for (let i = 0; i < this.extras.length; i++) {
+          const e = this.extras[i].obj;
+          if (e && e.update) e.update(dt, this);
+        }
+      }
       if (this.state !== 'playing') return;
 
       const near = this.crowd.anyNear();
@@ -287,6 +309,12 @@
       if (this.state !== 'menu' && this.state !== 'watch') this.station.drawZone(w, this.zoneState, this.clock);
       if (p.smell > 0.05 && p.smellR > 0) this.station.drawSmell(w, p.smellR, p.smell, this.clock);
       this.crowd.draw(w, this.clock);
+      if (this.extras) {
+        for (let i = 0; i < this.extras.length; i++) {
+          const e = this.extras[i].obj;
+          if (e && e.draw) e.draw(w, this);
+        }
+      }
       this.fx.drawPuffs(w);
       p.draw(w, this.clock, this.trains.covering);
       if (p.smell > 0.01) {

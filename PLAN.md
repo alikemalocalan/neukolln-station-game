@@ -83,7 +83,9 @@ The scripts load in this exact order from `index.html`. Each file is an IIFE tha
 
 | File | Lines | Responsibility | Key exports |
 |---|---|---|---|
-| `js/utils.js` | ~85 | Constants and helpers | `G.W=960, G.H=540, G.WORLD_W=640, G.WORLD_H=360, G.PIX=1.5`, `G.dist`, `rand, pick, clamp, lerp, easeOutBack, roundRect, circle, ellipse, line, mixColor`, `G.isTouch`, storage helpers |
+| `js/utils.js` | ~89 | Constants and helpers | `G.W=960, G.H=540, G.WORLD_W=640, G.WORLD_H=360, G.PIX=1.5`, `G.dist`, `rand, pick, clamp, lerp, easeOutBack, roundRect, circle, ellipse, line, mixColor`, `G.isTouch`, storage helpers |
+| `js/core/events.js` | ~45 | Lightweight Event Bus (`on/once/off/emit/clear`) for decoupled entities/systems | `G.Events` |
+| `js/core/registry.js` | ~38 | Central registry for plug-in entities, NPC profiles, and UI overlays | `G.Registry`, `G.registerEntity`, `G.registerNpc`, `G.registerOverlay` |
 | `js/pixelfont.js` | ~150 | 5×7 bitmap font with cached glyph canvases | `G.Pix.measure(str,scale)`, `G.Pix.text(ctx,str,x,y,{scale,color,outline,align,baseline})`, `G.Pix.toCanvas(str,scale,color,outline)`. Text is upper-cased. `„“”…–×` are mapped to ASCII-like glyphs |
 | `js/sprite_atlas.js` | ~20 | Generated PNG Data URI atlas (17 sheets) | `G.ATLAS` (`player`, 13 `npc_*`, `npc_dog`, `trolleys`, `sbahn`) |
 | `js/sprites.js` | ~65 | Decodes `G.ATLAS` Data URIs and draws animation frames | `G.Sprites.ready(cb), drawFrame(ctx,sheet,frame,x,y,opts), has(name)` |
@@ -91,7 +93,8 @@ The scripts load in this exact order from `index.html`. Each file is an IIFE tha
 | `js/input.js` | ~90 | Keyboard, mouse and touch → `{loud, silent, down}` | `G.Input`, `G.vibrate(ms)`. Pointers: left half of the canvas = silent, right half = loud (multitouch; loud wins). `touchstart`/`touchmove` call preventDefault (iOS) |
 | `js/particles.js` | ~110 | Gas puffs (pixel world) and floating texts (UI layer) | `fx.puff(x,y,opts)`, `fx.text(x,y,str,{color,size})`, `update`, `drawPuffs(worldCtx)`, `drawTexts(uiCtx)` |
 | `js/dialog.js` | ~240 | Comic speech balloons above speakers' heads + typewriter + anti-overlap | `G.Dialog.reset, say(speaker,text,opts), update(dt), draw(uiCtx), hasFinal()` |
-| `js/scene.js` | ~470 | Flat side-view Neukölln station, detailed wide-perspective S-Bahn, wooden canopy, escalator, zone/smell rings, DB display | `G.FLOOR_Y=452`, `G.ZONE={x:480,r:165}`, `G.ESCALATOR_X=752`, `G.BIN_X=330`, `G.drawFace`, `Trains`, `Station` |
+| `js/objects/train.js` | ~105 | Side-view S-Bahn object (`idle`/`announce`/`passing`, noise cover & events) | `G.Trains` |
+| `js/scene.js` | ~510 | Flat side-view Neukölln station, wooden canopy, escalator, zone/smell rings, DB display | `G.FLOOR_Y=452`, `G.ZONE={x:480,r:165}`, `G.ESCALATOR_X=752`, `G.BIN_X=330`, `G.drawFace`, `Station` |
 | `js/crowd.js` | ~320 | 1D side-view NPCs along `G.FLOOR_Y`, Berlin street styles, Neukölln elders (40% immigrant), homeless Sandler + dog, scapegoat | `G.SMELL_MIN=0.12`, `G.Crowd { list, update, isNear, anyNear, nearest, inSmell, anyInSmell, scapegoat, triggerScapegoat, lookAll, draw }` |
 | `js/player.js` | ~220 | Front-facing Berlin street style woman at `(G.ZONE.x, G.FLOOR_Y)`: pressure, release, smell, combo, moods, thought balloons | `G.Player { pressure, smell, smellR, smellSource, mode, releasing, combo, loud, mood, update, stop, draw }` |
 | `js/hud.js` | ~160 | Pixel HUD on the UI layer | Score, level/record, BAUCHDRUCK bar, VERDACHT bar with status, touch pads, level banner, start hint (first 8 s, y 160..246) |

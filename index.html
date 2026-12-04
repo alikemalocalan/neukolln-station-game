@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="SCHAS-ALARM am S-Bahnhof Neukölln: An Schas lossn nur, wenn kana in da Nähe is – oder wenn a Zug durchrauscht. Pixel-Reaktionsspü im Browser.">
+  <meta name="description" content="SCHAS-ALARM am S-Bahnhof Neukölln: Nur pupsen, wenn niemand in der Nähe ist – oder wenn ein Zug vorbeifährt. Pixel-Reaktionsspiel im Browser.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -13,13 +13,13 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <p id="rotate">HANDY QUER HALTN – IS LEIWANDA!</p>
+  <p id="rotate">BITTE HANDY QUER HALTEN!</p>
   <div id="app">
     <div id="wrap" data-state="menu">
       <canvas id="game" aria-label="SCHAS-ALARM Spielfeld"></canvas>
 
       <div class="topbar">
-        <button id="btn-back" class="icon" title="Zurück zum Menü (Esc)">Z'RUCK</button>
+        <button id="btn-back" class="icon" title="Zurück zum Menü (Esc)">ZURÜCK</button>
         <button id="btn-pause" class="icon" title="Pause (P)">PAUSE</button>
         <button id="btn-mute" class="icon" title="Ton an/aus (M)">TON: AN</button>
         <button id="btn-full" class="icon" title="Vollbild" hidden>VOLLBILD</button>
@@ -29,18 +29,18 @@
         <div class="card">
           <h1 id="title">SCHAS-ALARM</h1>
           <p class="tag">S-BAHNHOF NEUKÖLLN · BAHNSTEIG</p>
-          <p class="sub">Sie woart auf die S-Bahn und muass ur dringend an Schas lossn. Owa bloß ned, wenn wer danebn steht – sonst is des ur peinlich!</p>
+          <p class="sub">Sie wartet auf die S-Bahn und muss dringend einen fahren lassen. Aber bloß nicht, wenn jemand daneben steht – sonst wird es richtig peinlich!</p>
           <ul class="howto">
-            <li><b>LAUT:</b> <kbd>LEERTASTE</kbd> / rechte Seite <b>haltn</b> → a richtiger Schas: geht schnö, riacht nur kurz. Owa steht wer im <b class="red">Kreis</b> → <b>dawischt!</b></li>
-            <li><b>LEISE:</b> <kbd>L</kbd> / <kbd>SHIFT</kbd> / linke Seite <b>haltn</b> → a Schleicha: stumm, geht langsam, owa da <b>Gstank zieht weit</b>. Wer in da grünen Wolkn steht, riacht's – ned z'vü!</li>
-            <li>Foahrt a <b>Zug</b> durch, geht <b>ois</b>: laut und leise, kaum a Gstank, <b>Punkte ×2</b></li>
-            <li>Steht da <b>Sandler</b> in da Näh, kriegt er oamoi die Schuld (<b>Sündenbock +500</b>)!</li>
-            <li>Bauchdruck <b>100 %</b> = sie <b>platzt</b>. Da Gstank bleibt a Zeitl hänga.</li>
-            <li>Lang durchziehn = <b>Combo</b>. De Anzeige sogt, wann da nächste Zug kummt.</li>
+            <li><b>LAUT:</b> <kbd>LEERTASTE</kbd> / rechte Seite <b>halten</b> → kräftig: geht schnell, riecht nur kurz. Steht jemand im <b class="red">Kreis</b> → <b>erwischt!</b></li>
+            <li><b>LEISE:</b> <kbd>L</kbd> / <kbd>SHIFT</kbd> / linke Seite <b>halten</b> → leise: stumm, geht langsam, aber der <b>Gestank zieht weit</b>. Wer in der grünen Wolke steht, riecht es – nicht zu viel!</li>
+            <li>Fährt ein <b>Zug</b> durch, geht <b>alles</b>: laut und leise, kaum Gestank, <b>Punkte ×2</b></li>
+            <li>Ist ein <b>Obdachloser</b> auf dem Bahnsteig, bekommt er die Schuld (<b>Sündenbock +500</b>)!</li>
+            <li>Bauchdruck <b>100 %</b> = sie <b>platzt</b>. Der Gestank bleibt eine Weile hängen.</li>
+            <li>Lange durchhalten = <b>Combo</b>. Die Anzeige verrät, wann der nächste Zug kommt.</li>
           </ul>
           <div class="menu-actions">
-            <button id="btn-start" class="big">GEMMA!</button>
-            <button id="btn-watch" class="big watch">ZÜG SCHAU'N</button>
+            <button id="btn-start" class="big">LOS!</button>
+            <button id="btn-watch" class="big watch">ZÜGE SCHAUEN</button>
           </div>
           <p class="best">Rekord: <b id="menu-best">0</b></p>
         </div>
@@ -49,24 +49,24 @@
       <div id="pause" class="overlay">
         <div class="card">
           <h2 id="pause-title">PAUSE</h2>
-          <button id="btn-resume" class="big">WEITA</button>
+          <button id="btn-resume" class="big">WEITER</button>
           <button id="btn-menu" class="small">Hauptmenü</button>
         </div>
       </div>
 
       <div id="over" class="overlay">
         <div class="card">
-          <h2 id="over-title">DAWISCHT!</h2>
+          <h2 id="over-title">ERWISCHT!</h2>
           <p id="over-reason" class="sub"></p>
-          <p class="tag">ZÜG ABGWOART: <b id="over-trains">0</b></p>
+          <p class="tag">ZÜGE ABGEWARTET: <b id="over-trains">0</b></p>
           <div class="stats">
             <div><span>Punkte</span><b id="over-score">0</b></div>
             <div><span>Rekord</span><b id="over-best">0</b></div>
             <div><span>Zeit</span><b id="over-time">0</b></div>
             <div><span>Level</span><b id="over-level">1</b></div>
           </div>
-          <p id="over-new" class="new">★ NEUER REKORD – LEIWAND! ★</p>
-          <button id="btn-restart" class="big">NO AMOI!</button>
+          <p id="over-new" class="new">★ NEUER REKORD! ★</p>
+          <button id="btn-restart" class="big">NOCHMAL!</button>
           <button id="btn-menu2" class="small">Hauptmenü</button>
         </div>
       </div>

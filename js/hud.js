@@ -66,7 +66,7 @@
       panel(ctx, px, py, 306, 66);
       const blink = pr > 0.8 && Math.floor(g.clock * 6) % 2 === 0;
       P(ctx, 'BAUCHDRUCK', px + 12, py + 12, { scale: 2, color: '#ffffff' });
-      P(ctx, (pr > 0.8 ? 'HÜFE! ' : '') + Math.floor(pr * 100) + '%', px + 294, py + 12, {
+      P(ctx, (pr > 0.8 ? 'HILFE! ' : '') + Math.floor(pr * 100) + '%', px + 294, py + 12, {
         scale: 2, color: blink ? '#ff5c5c' : '#cfcfcf', align: 'right',
       });
       segBar(ctx, px + 12, py + 33, 282, 21, pr, 20, (f) =>
@@ -78,21 +78,21 @@
       P(ctx, 'VERDACHT', sx + 12, sy + 12, { scale: 2, color: '#ffffff' });
       const zs = g.zoneState;
       const on = Math.floor(g.clock * 5) % 2 === 0;
-      let status = 'PASST', sc = '#8be07a';
+      let status = 'FREI', sc = '#8be07a';
       if (zs === 'train') {
-        status = 'GEMMA!';
+        status = 'JETZT!';
         sc = on ? '#5fd0ff' : '#ffffff';
       } else if (zs === 'ending') {
-        status = 'GLEI AUS!';
+        status = 'GLEICH WEG!';
         sc = on ? '#ffd23f' : '#ff6b6b';
       } else if (zs === 'sniff') {
-        status = 'SCHNÜFFL!';
+        status = 'STINKT!';
         sc = on ? '#ff8a3d' : '#ff6b6b';
       } else if (zs === 'near') {
-        status = 'OBACHT!';
+        status = 'ACHTUNG!';
         sc = '#ff6b6b';
       } else if (zs === 'announce') {
-        status = 'ZUG KUMMT';
+        status = 'ZUG KOMMT';
         sc = '#ffd23f';
       }
       P(ctx, status, sx + 228, sy + 12, { scale: 2, color: sc, align: 'right' });
@@ -131,8 +131,8 @@
           P(ctx, sub, x + 153, 413, { scale: 2, color: '#ffffff', outline: '#1b1b1b', align: 'center', baseline: 'middle' });
           ctx.restore();
         };
-        pad(15, 'LEISE', 'HALTN · SCHLEICHA', inp.silent, '#8aa845');
-        pad(W - 321, 'LAUT', 'HALTN · SCHAS', inp.loud, '#5fd0ff');
+        pad(15, 'LEISE', 'HALTEN · SCHLEICHER', inp.silent, '#8aa845');
+        pad(W - 321, 'LAUT', 'HALTEN · KRÄFTIG', inp.loud, '#5fd0ff');
       }
 
       // Start-Hinweis (bleibt unter dem DB-Anzeiger und oberhalb ihres Kopfs bei y≈264)
@@ -141,13 +141,13 @@
         ctx.globalAlpha = Math.min(1, 8 - g.time);
         panel(ctx, W / 2 - 351, 160, 702, 86);
         const how = G.isTouch
-          ? 'LINKS HALTN = LEISE  ·  RECHTS HALTN = LAUT'
+          ? 'LINKS HALTEN = LEISE  ·  RECHTS HALTEN = LAUT'
           : 'LEERTASTE = LAUT  ·  L ODER SHIFT = LEISE';
         const line = (str, y, color) => P(ctx, str, W / 2, y, { scale: 2, color, align: 'center', baseline: 'middle' });
         line(how, 174, '#ffd86b');
-        line('LAUT: NUR WENN KANA IM KREIS IS – ODER BEIM ZUG!', 192, '#ffffff');
-        line("LEISE: GEHT LANGSAM, RIACHT OWA WEIT – NED Z'VÜ!", 210, '#b6e36a');
-        line('FOAHRT A ZUG DURCH, GEHT OIS · SANDLER = SÜNDENBOCK!', 228, '#5fd0ff');
+        line('LAUT: NUR WENN NIEMAND IM KREIS IST – ODER BEIM ZUG!', 192, '#ffffff');
+        line('LEISE: GEHT LANGSAM, RIECHT ABER WEIT – NICHT ZU VIEL!', 210, '#b6e36a');
+        line('FÄHRT EIN ZUG DURCH, GEHT ALLES · OBDACHLOSER = SÜNDENBOCK!', 228, '#5fd0ff');
         ctx.restore();
       }
 

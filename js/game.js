@@ -4,7 +4,7 @@
   const G = window.G;
   const BEST_KEY = 'pupsAlarm.best';
   const LEVEL_TIME = 25;
-  const LEVEL_SUBS = ['MEHR LEIT!', 'STOSSZEIT, OIDA!', 'WENIGA ZÜG!', 'BUMMVOLL!', 'NA SERVAS!'];
+  const LEVEL_SUBS = ['MEHR LEUTE!', 'STOSSZEIT!', 'WENIGER ZÜGE!', 'VOLLER BAHNSTEIG!', 'HOCHBETRIEB!'];
   const SMELL_MIN = G.SMELL_MIN;
 
   class Game {

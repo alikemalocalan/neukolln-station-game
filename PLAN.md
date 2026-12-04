@@ -16,8 +16,8 @@
 - **Stack:** Plain HTML5 Canvas 2D and vanilla JS. Classic `<script>` tags with no modules, no
   build step and no dependencies. It runs by double-clicking `index.html` (`file://`).
 - **Language rules:**
-  - In-game text is German in an **Austrian/Viennese street dialect** (Oida, Heast, Gemma,
-    Dawischt, Pfui Teife…).
+  - Menus, buttons, HUD status labels, level banners, and Game Over cards are clean **standard German**.
+  - In-game spoken dialogue, thoughts, and reactions remain **Austrian dialect / Berlin migrant slang** (plus Turkish/Arabic exclamations for Neukölln elders).
   - Code comments are in **German**.
   - The user writes in **Turkish**. Reply to the user in Turkish.
 - **Not wanted:** No teacher and no inspector. These were explicitly removed. `js/teacher.js` and
@@ -223,7 +223,7 @@ NPC cast: Berlin young street styles (`TECHNO`, `SPORTY`, `WAVE`, `STYLER`, `PUN
   without letting go keeps the combo.
 - Survival: +5 points per second.
 - Level = `1 + floor(time / 25)`. A banner shows a subtitle from
-  `['MEHR LEIT!','STOSSZEIT, OIDA!','WENIGA ZÜG!','BUMMVOLL!','NA SERVAS!']`.
+  `['MEHR LEUTE!','STOSSZEIT!','WENIGER ZÜGE!','VOLLER BAHNSTEIG!','HOCHBETRIEB!']`.
 - The record is stored in `localStorage['pupsAlarm.best']`. Mute is stored in
   `localStorage['gazKacagi.muted']`. These are legacy key names: keep them, or players lose
   their records.
@@ -233,12 +233,12 @@ Priority order:
 
 | State | Condition | Color | HUD status |
 |---|---|---|---|
-| `train` | train passing | blue | GEMMA! |
-| `ending` | echo grace | blinks blue/yellow | GLEI AUS! |
-| `sniff` | `game.sniffing` | blinks orange/red | SCHNÜFFL! |
-| `near` | someone in the 165 ring | red | OBACHT! |
-| `announce` | train announced | green | ZUG KUMMT |
-| `free` | | green | PASST |
+| `train` | train passing | blue | JETZT! |
+| `ending` | echo grace | blinks blue/yellow | GLEICH WEG! |
+| `sniff` | `game.sniffing` | blinks orange/red | STINKT! |
+| `near` | someone in the 165 ring | red | ACHTUNG! |
+| `announce` | train announced | green | ZUG KOMMT |
+| `free` | | green | FREI |
 
 The smell cloud (`drawSmell`) is a separate translucent green ellipse with radius `smellR`.
 A dotted ring rotates around it.

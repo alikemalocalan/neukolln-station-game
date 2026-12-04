@@ -7,12 +7,11 @@
   const app = $('app'), wrap = $('wrap'), canvas = $('game');
   const ctx = canvas.getContext('2d');
 
-  // Wienerisch: dawischt = erwischt, gschassn = gefurzt, z'vü = zu viel, ur = sehr
   const REASONS = {
-    caught: ['DAWISCHT!', 'Do is wer direkt nebn ihr gstandn – und weit und breit ka Zug, der den Schas übertönt hätt.'],
-    smell: ['AM GSTANK DAWISCHT!', 'De Duftwolkn is no in da Luft ghängt. De Leit hom sofort gwusst, wer des woa.'],
-    silent: ["Z'VÜ GSCHLICHN!", 'Leise woa er jo, da Schleicha – owa wer nebn ihr steht, riacht des trotzdem. Ur grausig!'],
-    burst: ['GPLATZT!', "Sie hot's nimma haltn kennan … da ganze Bahnsteig hot's ghört. Jessasmaria!"],
+    caught: ['ERWISCHT!', 'Jemand stand direkt neben ihr – und weit und breit kein Zug, der das Geräusch übertönt hätte.'],
+    smell: ['AM GERUCH ERKANNT!', 'Die Geruchswolke hing noch in der Luft. Alle wussten sofort, wer es war.'],
+    silent: ['ZU VIEL GESCHLICHEN!', 'Leise war er zwar – aber wer daneben steht, riecht es trotzdem!'],
+    burst: ['GEPLATZT!', 'Sie konnte es nicht mehr halten … der ganze Bahnsteig hat es gehört!'],
   };
   const TITLE_COLORS = { caught: '#e5413b', smell: '#8fd16a', silent: '#8aa845', burst: '#f2b134' };
 
@@ -50,9 +49,13 @@
   $('btn-full').addEventListener('click', goFullscreen);
   pixelHeading($('pause-title'), 'PAUSE', 7, '#f2b134');
 
-  /* ---------- Skalierung: 16:9, möglichst ganzzahlige Pixelgröße ---------- */
+  /* ---------- Skalierung: 16:9, Safe-Area abziehen & ganzzahlige Pixelgröße ---------- */
   function fit() {
-    const w = app.clientWidth, h = app.clientHeight;
+    const cs = getComputedStyle(app);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const w = Math.max(240, app.clientWidth - padX);
+    const h = Math.max(160, app.clientHeight - padY);
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const sFit = Math.min(w / G.W, h / G.H);
     const worldW = G.WORLD_W || (G.W / G.PIX);
@@ -72,6 +75,8 @@
     ctx.imageSmoothingEnabled = false;
   }
   window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', () => setTimeout(fit, 120));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
   if (window.ResizeObserver) new ResizeObserver(fit).observe(app);
   fit();
 

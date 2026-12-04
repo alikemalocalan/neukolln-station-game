@@ -7,6 +7,8 @@ html, body {
   overflow: hidden;
   font-family: "Courier New", Courier, ui-monospace, monospace;
   font-weight: 700;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -16,10 +18,12 @@ html, body {
 #app {
   position: fixed;
   inset: 0;
+  width: 100dvw;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Notch / Home-Indikator am Handy freihalten */
+  /* Notch / Dynamic Island / Home-Indikator am Handy freihalten */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
@@ -92,24 +96,26 @@ canvas, .pix {
   z-index: 3;
   display: none;
   overflow-y: auto;
-  padding: calc(var(--u) * 12px);
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: calc(var(--u) * 10px);
   /* Raster-Abdunklung */
   background:
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 calc(var(--u) * 3px), transparent calc(var(--u) * 3px) calc(var(--u) * 6px)),
     rgba(12, 14, 24, 0.55);
 }
-.overlay.show { display: flex; animation: step 0.3s steps(3); }
-@keyframes step { from { opacity: 0.3; } to { opacity: 1; } }
+.overlay.show { display: flex; }
 
 .card {
   margin: auto; /* zentriert, scrollt aber sauber, falls zu hoch */
   background: #fff3d6;
   color: #1b1b1b;
   text-align: center;
-  font-size: calc(var(--u) * 15px);
-  line-height: 1.3;
-  max-width: calc(var(--u) * 780px);
-  padding: calc(var(--u) * 18px) calc(var(--u) * 30px);
+  font-size: calc(var(--u) * 14.5px);
+  line-height: 1.26;
+  width: fit-content;
+  max-width: min(96%, calc(var(--u) * 780px));
+  padding: calc(var(--u) * 14px) calc(var(--u) * 24px);
   border: calc(var(--u) * 6px) solid #1b1b1b;
   border-radius: 0;
   box-shadow:
@@ -119,9 +125,10 @@ canvas, .pix {
 }
 @keyframes pop { from { transform: scale(0.85); } to { transform: scale(1); } }
 
-h1, h2 { line-height: 0; margin-bottom: calc(var(--u) * 9px); }
+h1, h2 { line-height: 0; margin-bottom: calc(var(--u) * 8px); }
+h1 .pix, h2 .pix { max-width: 100%; height: auto !important; }
 h1 .pix { animation: bob 1s steps(2) infinite; }
-@keyframes bob { 50% { transform: translateY(calc(var(--u) * -6px)); } }
+@keyframes bob { 50% { transform: translateY(calc(var(--u) * -5px)); } }
 
 .tag {
   display: inline-block;
@@ -138,11 +145,11 @@ h1 .pix { animation: bob 1s steps(2) infinite; }
 .howto {
   list-style: none;
   text-align: left;
-  margin: 0 auto calc(var(--u) * 18px);
-  display: inline-block;
+  margin: 0 auto calc(var(--u) * 14px);
+  display: block;
   font-size: 0.92em;
 }
-.howto li { margin: calc(var(--u) * 4px) 0; padding-left: calc(var(--u) * 24px); position: relative; }
+.howto li { margin: calc(var(--u) * 3px) 0; padding-left: calc(var(--u) * 22px); position: relative; }
 .howto li::before {
   content: "";
   position: absolute;
@@ -245,3 +252,22 @@ button.big.watch {
   animation: blink 0.6s steps(2) infinite;
 }
 @keyframes blink { 50% { opacity: 0.3; } }
+
+/* Handy-Querformat (z. B. iPhone Safari Landscape mit knapper Höhe): kompakte Karte, Buttons nebeneinander */
+@media (max-height: 460px) and (orientation: landscape) {
+  .overlay { padding: calc(var(--u) * 6px); }
+  .card {
+    padding: calc(var(--u) * 10px) calc(var(--u) * 18px);
+    font-size: calc(var(--u) * 13.5px);
+    line-height: 1.22;
+  }
+  h1, h2 { margin-bottom: calc(var(--u) * 5px); }
+  .tag { margin-bottom: calc(var(--u) * 5px); }
+  .sub { margin: calc(var(--u) * 2px) 0 calc(var(--u) * 7px); }
+  .howto { margin-bottom: calc(var(--u) * 9px); }
+  .howto li { margin: calc(var(--u) * 2px) 0; }
+  .menu-actions { flex-wrap: nowrap; }
+  button.big { font-size: calc(var(--u) * 24px); padding: calc(var(--u) * 7px) calc(var(--u) * 34px); }
+  button.big.watch { font-size: calc(var(--u) * 17px); padding: calc(var(--u) * 10px) calc(var(--u) * 18px); }
+  .best { margin-top: calc(var(--u) * 7px); }
+}

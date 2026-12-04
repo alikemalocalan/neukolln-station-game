@@ -17,6 +17,7 @@
 
     init(target) {
       window.addEventListener('keydown', (e) => {
+        if (G.Audio && G.Audio.init) G.Audio.init();
         if (LOUD_KEYS.indexOf(e.code) !== -1 || SILENT_KEYS.indexOf(e.code) !== -1) {
           this.keys.add(e.code);
           e.preventDefault();
@@ -33,6 +34,7 @@
         return e.clientX - r.left < r.width / 2 ? 'silent' : 'loud';
       };
       target.addEventListener('pointerdown', (e) => {
+        if (G.Audio && G.Audio.init) G.Audio.init();
         this.pointers.set(e.pointerId, modeAt(e));
         if (target.setPointerCapture) {
           try { target.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
@@ -56,7 +58,13 @@
       target.addEventListener('lostpointercapture', up);
       target.addEventListener('contextmenu', (e) => e.preventDefault());
       // iOS: Lupe / Kontextmenü / Doppeltipp-Zoom beim langen Drücken verhindern
-      target.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+      target.addEventListener('touchstart', (e) => {
+        if (G.Audio && G.Audio.init) G.Audio.init();
+        e.preventDefault();
+      }, { passive: false });
+      target.addEventListener('touchend', () => {
+        if (G.Audio && G.Audio.init) G.Audio.init();
+      }, { passive: true });
       target.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
       window.addEventListener('blur', () => this.reset());

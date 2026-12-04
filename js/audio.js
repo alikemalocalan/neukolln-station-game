@@ -4,8 +4,39 @@
   const G = window.G;
 
   let ctx = null, master = null, brown = null, white = null, voice = null, hiss = null;
+  let unlocked = false, htmlUnlocked = false, htmlTag = null;
   let muted = G.storage.get('gazKacagi.muted', '0') === '1';
   const VOLUME = 0.8;
+  // Gültige 46-Byte 1-Sample-Stille-WAV (schaltet iOS-Safari-Medienkanal auch bei Stummschalter frei)
+  const SILENT_WAV = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';
+
+  function setPlaybackSession() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (e) { /* älteres iOS */ }
+  }
+
+  function unlockHtmlAudio() {
+    if (htmlUnlocked || typeof document === 'undefined' || !document.createElement) return;
+    try {
+      if (!htmlTag) {
+        htmlTag = document.createElement('audio');
+        if (!htmlTag || typeof htmlTag.play !== 'function') return;
+        htmlTag.setAttribute('playsinline', '');
+        htmlTag.playsInline = true;
+        htmlTag.preload = 'auto';
+        htmlTag.src = SILENT_WAV;
+      }
+      const p = htmlTag.play();
+      if (p && p.then) {
+        p.then(() => { htmlUnlocked = true; }).catch(() => {});
+      } else {
+        htmlUnlocked = true;
+      }
+    } catch (e) { /* headless / sim */ }
+  }
 
   function makeNoise(kind) {
     const len = ctx.sampleRate * 2;
@@ -24,22 +55,64 @@
     return buf;
   }
 
+  function unlock() {
+    setPlaybackSession();
+    unlockHtmlAudio();
+    if (!ctx || ctx.state === 'closed') return;
+    if (ctx.state !== 'running') {
+      try {
+        const p = ctx.resume();
+        if (p && p.then) {
+          p.then(() => {
+            if (ctx && ctx.state === 'running') unlocked = true;
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    if (!unlocked) {
+      try {
+        const b = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+        const s = ctx.createBufferSource();
+        s.buffer = b;
+        s.connect(ctx.destination);
+        s.start(0);
+        if (ctx.state === 'running') unlocked = true;
+      } catch (e) {}
+    }
+  }
+
   /** Tarayıcı kuralı: AudioContext ilk kullanıcı etkileşiminde başlatılmalı */
   function init() {
-    if (ctx) {
-      if (ctx.state === 'suspended') ctx.resume();
-      return;
+    setPlaybackSession();
+    if (!ctx) {
+      const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : VOLUME;
+      const comp = ctx.createDynamicsCompressor();
+      master.connect(comp);
+      comp.connect(ctx.destination);
+      brown = makeNoise('brown');
+      white = makeNoise('white');
     }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    ctx = new AC();
-    master = ctx.createGain();
-    master.gain.value = muted ? 0 : VOLUME;
-    const comp = ctx.createDynamicsCompressor();
-    master.connect(comp);
-    comp.connect(ctx.destination);
-    brown = makeNoise('brown');
-    white = makeNoise('white');
+    unlock();
+  }
+
+  // iPhone / iOS Safari: jede Touch-, Klick- oder Tastengeste entsperrt Audio sofort (auch nach "interrupted")
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    const wake = () => init();
+    ['touchstart', 'touchend', 'pointerdown', 'mousedown', 'keydown', 'click'].forEach((ev) => {
+      window.addEventListener(ev, wake, { capture: true, passive: true });
+    });
+    window.addEventListener('pageshow', () => {
+      if (ctx && ctx.state !== 'running') unlock();
+    });
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && ctx && ctx.state !== 'running') unlock();
+      });
+    }
   }
 
   const ok = () => !!ctx && ctx.state !== 'closed';

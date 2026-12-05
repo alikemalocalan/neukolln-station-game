@@ -41,7 +41,9 @@
       const t =
         forceType === 'homeless'
           ? G.NpcData.HOMELESS_TYPE
-          : (forceType || G.NpcData.pickArchetype(allowH, level));
+          : forceType === 'rapper'
+            ? G.NpcData.RAPPER_TYPE
+            : (forceType || G.NpcData.pickArchetype(allowH, level));
       const isHomeless = G.Homeless.is(t);
       let npc;
 
@@ -144,12 +146,12 @@
       const pointAtSandler = (n, hasSmell) => {
         if (!activeSandler) return;
         n.pointTo = activeSandler;
-        n.pointT = 1.8;
+        n.pointT = 2.4;
         n.face = activeSandler.x >= n.x ? 1 : -1;
         G.Dialog.say(n, G.NpcData.pickPointLine(n, hasSmell), {
           kind: 'speech',
           color: hasSmell ? '#d35400' : '#2b2b2b',
-          life: 2.5,
+          life: 4.0,
         });
       };
 
@@ -187,7 +189,7 @@
               G.Dialog.say(n, line, {
                 kind: 'speech',
                 color: strong ? '#d35400' : '#2b2b2b',
-                life: 2.4,
+                life: 3.8,
               });
             }
           }

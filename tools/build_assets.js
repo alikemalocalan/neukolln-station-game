@@ -345,6 +345,156 @@ function buildPlayerSheet() {
   return { sheet, fw: FW, fh: FH, count: moods.length };
 }
 
+/* ==================== 1b. ORTLER DAMENRAD (Seitenansicht nach links, 112×88 px) ==================== */
+function buildBikeSheet() {
+  const FW = 112, FH = 88;
+  const b = new PixBuf(FW, FH);
+
+  const frame = makeRamp('#1c1e26', '#4a5063', '#0b0c12');
+  const chrome = makeRamp('#cfd6e3', '#ffffff', '#586278');
+  const tire = makeRamp('#23242b', '#454854', '#101116');
+  const cream = makeRamp('#dbd4bf', '#f5f0e1', '#8f8773');
+  const orange = makeRamp('#f27829', '#ffb35c', '#9e3811');
+  const red = makeRamp('#d63838', '#ff7070', '#701818');
+  const meshCol = hex2rgb('#1b1d24');
+  const meshHi = hex2rgb('#3b404f');
+
+  const drawWheel = (cx, cy) => {
+    const rOuter = 20.3, rSide = 18.8, rRim = 17.0, rInner = 15.6;
+    // Spokes (thin semi-transparent silver rays)
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.18;
+      const steps = 16;
+      for (let s = 2; s <= steps; s++) {
+        const t = (s / steps) * rInner;
+        b.set(cx + Math.cos(a) * t, cy + Math.sin(a) * t, chrome.hi1, 145);
+      }
+    }
+    // Orange spoke reflectors (2 per wheel)
+    for (const a of [0.85, 3.95]) {
+      const rx = cx + Math.cos(a) * 10.5;
+      const ry = cy + Math.sin(a) * 10.5;
+      b.ellipse(rx, ry, 1.6, 1.2, orange);
+    }
+    // Tire tread, cream sidewall, silver rim
+    for (let py = cy - rOuter - 1; py <= cy + rOuter + 1; py++) {
+      for (let px = cx - rOuter - 1; px <= cx + rOuter + 1; px++) {
+        const d = Math.hypot(px - cx, py - cy);
+        if (d <= rOuter && d > rSide) {
+          b.set(px, py, py < cy ? tire.hi1 : tire.mid);
+        } else if (d <= rSide && d > rRim) {
+          b.set(px, py, py < cy ? cream.hi1 : cream.mid);
+        } else if (d <= rRim && d > rInner) {
+          b.set(px, py, py < cy ? chrome.hi2 : chrome.mid);
+        }
+      }
+    }
+    b.ellipse(cx, cy, 2.2, 2.2, chrome);
+  };
+
+  const drawFender = (cx, cy, r, aStart, aEnd) => {
+    for (let a = aStart; a <= aEnd; a += 0.04) {
+      const fx = cx + Math.cos(a) * r;
+      const fy = cy + Math.sin(a) * r;
+      b.ellipse(fx, fy, 1.1, 1.1, frame);
+    }
+  };
+
+  const fx = 26, rx = 84, wy = 65;
+
+  // 1) Rear rack & black wire-mesh basket (behind saddle/stays)
+  b.capsule(69, 43, 0.9, 98, 43, 0.9, frame);
+  b.capsule(95, 43, 0.8, 84, 65, 0.8, frame);
+  b.capsule(74, 43, 0.8, 84, 65, 0.8, frame);
+  // Wire basket (wider at top: x=71..107 at y=28, x=74..103 at y=42)
+  for (let y = 28; y <= 42; y++) {
+    const t = (y - 28) / 14;
+    const xL = Math.round(71 + t * 3);
+    const xR = Math.round(107 - t * 4);
+    for (let x = xL; x <= xR; x++) {
+      const isBorder = y === 28 || y === 42 || x === xL || x === xR;
+      const isWire = (x % 3 === 0) || (y % 3 === 0);
+      if (isBorder) {
+        b.set(x, y, y === 28 ? meshHi : meshCol);
+      } else if (isWire) {
+        b.set(x, y, ((x + y) % 2 === 0) ? meshCol : meshHi, 185);
+      }
+    }
+  }
+
+  // 2) Wheels & fenders
+  drawWheel(fx, wy);
+  drawWheel(rx, wy);
+  drawFender(fx, wy, 21.4, -Math.PI * 0.78, Math.PI * 0.08);
+  drawFender(rx, wy, 21.4, -Math.PI * 0.95, Math.PI * 0.12);
+  // White/red rear fender tip
+  b.rect(104, 69, 2, 3, chrome.hi2);
+  b.set(105, 67, red.mid);
+
+  // 3) Kickstand (silver, angled down to ground)
+  b.capsule(58, 66, 0.9, 50, 84, 0.9, chrome);
+  b.rect(49, 83, 3, 2, tire.sh2);
+
+  // 4) Black Dutch step-through frame
+  // Headtube & fork
+  b.capsule(37, 29, 1.5, 40, 42, 1.5, frame);
+  b.capsule(40, 42, 1.3, fx, wy, 1.1, frame);
+  b.set(38, 33, red.mid); // headbadge
+  // Curved step-through downtube (from headtube to bottom bracket)
+  const dtPts = [
+    [39, 36], [43, 47], [48, 56], [54, 62], [59, 65],
+  ];
+  for (let i = 0; i < dtPts.length - 1; i++) {
+    b.capsule(dtPts[i][0], dtPts[i][1], 1.6, dtPts[i + 1][0], dtPts[i + 1][1], 1.6, frame);
+  }
+  // White "ortler" lettering hint along downtube
+  for (const [lx, ly] of [[44, 49], [46, 52], [48, 55], [50, 58]]) {
+    b.set(lx, ly, chrome.hi2, 220);
+  }
+  // Seat tube, chainstays & seatstays
+  b.capsule(59, 65, 1.4, 66, 36, 1.4, frame);
+  b.set(64, 45, red.mid);
+  b.capsule(59, 65, 1.1, rx, wy, 1.0, frame);
+  b.capsule(65, 42, 1.1, rx, wy, 1.0, frame);
+
+  // 5) Folding lock (Faltschloss) mounted behind headtube
+  b.rect(42, 34, 7, 13, frame.sh2);
+  b.rect(43, 35, 5, 11, frame.hi1);
+  // Cut out inner hole of lock bracket cleanly
+  for (let y = 37; y <= 43; y++) {
+    for (let x = 44; x <= 46; x++) {
+      const idx = (y * FW + x) * 4;
+      b.d[idx + 3] = 0;
+    }
+  }
+  b.rect(42, 46, 4, 3, frame.mid);
+
+  // 6) Chain guard, crank & pedal
+  b.capsule(59, 65, 3.6, 84, 65, 2.2, frame);
+  b.ellipse(59, 65, 4.2, 4.2, frame);
+  b.capsule(59, 65, 1.1, 57, 74, 1.0, chrome);
+  b.rect(55, 73, 4, 2, tire.sh2);
+
+  // 7) Chrome handlebars, orange bell & retro silver headlight
+  b.capsule(37, 29, 1.2, 35, 16, 1.2, chrome);
+  b.capsule(35, 16, 1.1, 43, 15, 1.1, chrome);
+  b.capsule(43, 15, 1.5, 49, 17, 1.5, tire); // black grip
+  // Orange bell on top of handlebars
+  b.ellipse(36, 13, 2.2, 1.8, orange);
+  // Retro silver headlight in front of headtube
+  b.capsule(37, 31, 0.9, 33, 28, 0.9, chrome);
+  b.ellipse(32, 27, 2.8, 2.1, chrome);
+  b.rect(29, 26, 1, 2, chrome.hi2);
+
+  // 8) Seatpost & wide black city saddle
+  b.capsule(66, 36, 1.1, 67, 30, 1.1, chrome);
+  b.ellipse(66, 29, 5.8, 2.3, frame);
+  b.capsule(61, 29, 1.4, 69, 28, 2.0, frame);
+
+  b.applySelOut();
+  return { sheet: b, fw: FW, fh: FH, count: 1 };
+}
+
 /* ==================== 2. SEITENANSICHT NPCs (52×112 px, 6 Frames, blickt nach rechts) ==================== */
 function drawNpcFrame(cfg, frameIdx) {
   const W = 52, H = 112;
@@ -941,6 +1091,7 @@ function saveEntry(name, res) {
 }
 
 saveEntry('player', buildPlayerSheet());
+saveEntry('bike', buildBikeSheet());
 for (const [k, cfg] of Object.entries(NPC_SPECS)) {
   saveEntry(k, buildNpcSheet(cfg));
 }

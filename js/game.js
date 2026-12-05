@@ -50,6 +50,8 @@
       this.caughtTimer = 0;
       this.newRecord = false;
       this.trainBonusShown = false;
+      this.watchBanterT = 2.4;
+      this.watchRapT = 0;
       this.player.stop();
       this.player.reset();
       this.station.reset();
@@ -86,6 +88,16 @@
       this.reset();
       this.crowd.homelessCd = 0;
       this.crowd.spawn(3, 'homeless');
+      const rapper = this.crowd.spawn(3, 'rapper');
+      if (rapper) {
+        rapper.x = 180;
+        rapper.dir = 1;
+        rapper.face = 1;
+        rapper.stopX = G.rand(290, 385);
+        rapper.waitT = G.rand(8, 13);
+      }
+      this.watchBanterT = 1.8;
+      this.watchRapT = 0;
       this.state = 'watch';
     }
 
@@ -104,6 +116,69 @@
 
     resume() {
       if (this.state === 'paused') this.state = 'playing';
+    }
+
+    updateWatchBanter(dt) {
+      if (this.trains.covering || G.Dialog.list.length > 0) return;
+      this.watchBanterT -= dt;
+      if (this.watchBanterT > 0) return;
+      this.watchBanterT = G.rand(5.5, 8.5);
+
+      const rapper = this.crowd.list.find((m) => m.role === 'rapper' && m.x > 40 && m.x < G.W - 40 && !m.pointTo);
+      if (rapper && (this.watchRapT <= 0 || Math.random() < 0.55)) {
+        this.watchRapT = 2;
+        rapper.face = this.player.x >= rapper.x ? 1 : -1;
+        rapper.eating = false;
+        if (rapper.state === 'walk') {
+          rapper.state = 'wait';
+          rapper.waitT = Math.max(rapper.waitT || 0, 5.5);
+        }
+        G.Audio.rapBeat();
+        G.Dialog.say(rapper, G.NpcData.pickRapperBushido(), {
+          kind: 'speech', color: '#1b1b1b', life: 5.2, rate: 10,
+        });
+        if (Math.random() < 0.75) {
+          G.Dialog.say(this.player, G.tp('player.rapperReplies'), {
+            kind: 'speech', color: '#2b2b2b', life: 4.6, delay: 2.3, pitch: this.player.pitch,
+          });
+        }
+        return;
+      }
+      if (this.watchRapT > 0) this.watchRapT--;
+      if (!rapper && this.crowd.list.length < 5 && Math.random() < 0.5) {
+        const rp = this.crowd.spawn(3, 'rapper');
+        if (rp && rp.stopX === null) rp.stopX = G.rand(260, 400);
+      }
+
+      const n = this.crowd.nearest(true);
+      const near = n && Math.abs(n.x - this.player.x) < 250 && n.x > 40 && n.x < G.W - 40 && !n.pointTo;
+      if (near && Math.random() < 0.65) {
+        n.face = this.player.x >= n.x ? 1 : -1;
+        if (n.state === 'walk') {
+          n.state = 'wait';
+          n.waitT = Math.max(n.waitT || 0, 2.8);
+        }
+        G.Dialog.say(n, G.NpcData.pickWatchLine(n), {
+          kind: 'speech', color: '#2b2b2b', life: 4.6,
+        });
+        G.Dialog.say(this.player, G.tp('player.watchReplies'), {
+          kind: 'speech', color: '#2b2b2b', life: 4.6, delay: 1.8, pitch: this.player.pitch,
+        });
+      } else {
+        G.Dialog.say(this.player, G.tp('player.watchLines'), {
+          kind: 'speech', color: '#2b2b2b', life: 4.6, pitch: this.player.pitch,
+        });
+        if (near) {
+          n.face = this.player.x >= n.x ? 1 : -1;
+          if (n.state === 'walk') {
+            n.state = 'wait';
+            n.waitT = Math.max(n.waitT || 0, 3.2);
+          }
+          G.Dialog.say(n, G.NpcData.pickWatchLine(n), {
+            kind: 'speech', color: '#2b2b2b', life: 4.6, delay: 1.9,
+          });
+        }
+      }
     }
 
     shake(a) {
@@ -127,7 +202,7 @@
       this.suspicion = Math.max(0, this.suspicion - 0.55);
       this.player.smell *= 0.25;
       this.crowd.triggerScapegoat(sandler, this.time, false);
-      this.player.cheer(0.95);
+      this.player.cheer(2.0);
       this.events.emit('scapegoat:triggered', { sandler, fromSmell });
     }
 
@@ -187,11 +262,12 @@
           this.crowd.update(dt, 2, 0, 0, false, this.clock);
           return;
         case 'watch':
-          // Bildschirmschoner-Modus: Züge mit Ton, Leute spazieren, Sie spielt mit Haar/Handy
+          // Bildschirmschoner-Modus: Züge mit Ton, Leute spazieren, Sie spielt mit Haar/Handy & Plausch
           this.trains.update(dt, 2, false, this.events);
           if (this.trains.covering) this.shake(1.8);
           this.crowd.update(dt, 3, 0, 0, false, this.clock);
           this.player.updateWatch(dt, this.trains);
+          this.updateWatchBanter(dt);
           return;
         case 'over':
           this.trains.update(dt, this.level, true, this.events);

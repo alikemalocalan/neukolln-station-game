@@ -96,9 +96,22 @@
     return G.tp(key);
   }
 
+  function pickWatchLine(n) {
+    if (n.kind === 'homeless') return G.tp('npc.watchSandler');
+    if (n.role === 'rapper') return G.tp('npc.watchRapper');
+    if (n.group === 'elder_immigrant') return G.tp('npc.watchElderImm');
+    if (n.group === 'young') return G.tp('npc.watchYoung');
+    return G.tp('npc.watchGeneral');
+  }
+
+  const RAPPER_TYPE = YOUNG_TYPES.find((t) => t.role === 'rapper');
+
   G.NpcData = {
     get HOMELESS_TYPE() {
       return localizedRole(HOMELESS_TYPE);
+    },
+    get RAPPER_TYPE() {
+      return localizedRole(RAPPER_TYPE);
     },
     pickArchetype,
     pickYoungGrumble,
@@ -106,6 +119,8 @@
     pickPointLine,
     pickWarnLine,
     pickFinalLine,
+    pickWatchLine,
+    pickRapperBushido: () => G.tp('npc.rapperBushido'),
     pickHomelessComeback: () => G.tp('npc.homelessComeback'),
   };
 })();

@@ -56,10 +56,10 @@
     }
 
     cheer(delay) {
-      this.cheerTimer = 2.6;
+      this.cheerTimer = Math.max(2.6, (delay || 0) + 1.8);
       if (!G.Dialog.hasFinal()) {
         G.Dialog.say(this, G.tp('player.cheerLines'), {
-          kind: 'speech', color: '#1b6b3a', life: 3.2, rate: 14, delay: delay || 0, pitch: this.pitch,
+          kind: 'speech', color: '#1b6b3a', life: 5.2, rate: 10, delay: delay || 0, pitch: this.pitch,
         });
       }
     }
@@ -143,7 +143,7 @@
         } else if (finishedGas) {
           this.wipeTimer = 0.9;
           if (this.cheerTimer <= 0 && !G.Dialog.hasFinal()) {
-            G.Dialog.say(this, G.tp('player.doneLines'), { kind: 'speech', color: '#2b2b2b', life: 2.1, pitch: this.pitch });
+            G.Dialog.say(this, G.tp('player.doneLines'), { kind: 'speech', color: '#2b2b2b', life: 3.6, pitch: this.pitch });
           }
         }
       }
@@ -211,7 +211,7 @@
 
       if (this.pressure > 0.78 && !this.releasing && this.thoughtCd <= 0 && this.cheerTimer <= 0 && !G.Dialog.hasFinal()) {
         this.thoughtCd = 8.5;
-        G.Dialog.say(this, G.tp('player.thoughts'), { kind: 'thought', life: 2.0, pitch: this.pitch });
+        G.Dialog.say(this, G.tp('player.thoughts'), { kind: 'thought', life: 3.4, pitch: this.pitch });
       }
 
       if (this.cheerTimer > 1.1) this.mood = 'cheer';
@@ -237,6 +237,13 @@
       const frame = (this.mood === 'relief' && flutter) ? 6 : (MOOD_FRAME[this.mood] || 0);
 
       ctx.save();
+      // Parked bicycle behind the player (offset so the bike's frame is clearly visible)
+      const bikeX = Math.round(this.x + 58);
+      const bikeY = fy - 20;
+      ctx.fillStyle = 'rgba(22, 16, 32, 0.22)';
+      G.ellipse(ctx, bikeX, bikeY - 2, 64, 5);
+      G.Sprites.drawFrame(ctx, 'bike', 0, bikeX, bikeY, { scale: G.PIX });
+
       ctx.fillStyle = 'rgba(22, 16, 32, 0.28)';
       G.ellipse(ctx, Math.round(this.x + jx), fy + 1, 32, 6);
       G.Sprites.drawFrame(ctx, 'player', frame, Math.round(this.x + jx), fy, { scale: G.PIX });

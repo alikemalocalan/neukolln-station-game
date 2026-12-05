@@ -59,7 +59,7 @@
     sandler.parkedCartX = null;
     sandler.dir = sandler.x < G.ZONE.x ? -1 : 1;
     sandler.face = sandler.dir;
-    sandler.speed = 74;
+    sandler.speed = 56;
     crowd.lastBlameAt = timeNow;
 
     const others = crowd.list
@@ -68,15 +68,15 @@
     for (let i = 0; i < Math.min(2, others.length); i++) {
       const b = others[i];
       b.pointTo = sandler;
-      b.pointT = 2.4;
+      b.pointT = 3.6;
       b.face = sandler.x >= b.x ? 1 : -1;
       b.remarked = true;
       if (i === 0) {
-        G.Dialog.say(b, G.NpcData.pickPointLine(b, true), { kind: 'shout', color: '#d35400', life: 3.0, rate: 18, quiet });
+        G.Dialog.say(b, G.NpcData.pickPointLine(b, true), { kind: 'shout', color: '#d35400', life: 5.0, rate: 11, quiet });
       }
     }
     G.Dialog.say(sandler, G.NpcData.pickHomelessComeback(), {
-      kind: 'speech', color: '#1b1b1b', life: 3.2, rate: 14, delay: 0.45, quiet,
+      kind: 'speech', color: '#1b1b1b', life: 5.5, rate: 9.5, delay: 1.0, quiet,
     });
   }
 

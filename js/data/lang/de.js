@@ -162,6 +162,28 @@
         'DANKE, MEI LIABA! DESWENG TAUGT MA NEUKÖLLN SO!',
         'MOI, SO A GLÜCK - DE SANDLER DO SAN EIFOCH GOLD WERT!',
       ],
+      watchLines: [
+        'NA, WIRD DES HEUT NO WOS MIT DA S41?!',
+        'SCHÖNS RADL, ODER? ABER FINGER WEG!',
+        'HEAST, DES ORTLER-RADL IS NED ZUM VERKAUFEN!',
+        'WOS SCHAUST SO? WARTE NUR AUF AN RING!',
+        'DIE LEIT DO IN NEUKÖLLN SAN HEUT WIEDER DRUFF...',
+        'HOFFENTLICH PASST MEI RADL IN DIE BAHN!',
+      ],
+      watchReplies: [
+        'JO EH, DANKE! ABER SCHAU NED SO FRECH!',
+        'NA SERVAS, HIER WARTET MA EWIG...',
+        'MEI, IN NEUKÖLLN IS IMMER WOS LOS!',
+        'GUTEN TAG! AUF MEI RADL PASS I SCHO AUF!',
+        'JO, DIE RINGBAHN HAT WIEDER AN SCHLUCKAUF...',
+        'HEAST, GEH WEIDA, I CHILL DO NUR!',
+      ],
+      rapperReplies: [
+        'EY, BUSHIDO-VIBES AM BAHNSTEIG! ♪',
+        'OIDA, SONNENBANK FLAVOUR IN NEUKÖLLN!',
+        'HA! ERSGUTERJUNGE MIT DÖNER IN DA HAND!',
+        'JO EH, ELECTRO GHETTO AUF GLEIS 1!',
+      ],
     },
 
     npc: {
@@ -255,6 +277,40 @@
         'OIDA, DES SCHEISS-SYSTEM IS SO HINIG!',
       ],
       repeatCaught: 'HEAST, DER IS SCHO WEG... DU WOARST DES!',
+      watchGeneral: [
+        'SCHICKES ORTLER-RADL, SCHWESTER!',
+        'NA, WART MA HEUT EWIG AUF DIE S-BAHN?',
+        'COOLER KORB HINTEN DRAUF!',
+        'GUTEN TAG! RINGBAHN SCHLEICHT HEUT WIEDER...',
+        'SERVAS! SCHÖNER MANTEL FÜR NEUKÖLLN!',
+      ],
+      watchYoung: [
+        'EY, NICE BIKE! GEILER KORB!',
+        'DIGGA, DIE S41 BRAUCHT MAL WIEDER EWIG...',
+        'OIDA, CHILLST DU HIER MIT DEIM RADL?',
+        'STABILES STADTRAD, BRUDI!',
+      ],
+      watchRapper: [
+        'EY SCHWESTER, STABILES ORTLER! PASST DA EIN DÖNER REIN?',
+        'VALLA, RINGBAHN KOMMT SPÄTER ALS MEIN BRUDER...',
+      ],
+      rapperBushido: [
+        '♪ DER SONNENBANK FLAVOUR, SOLARIUM FLOW! ♪',
+        '♪ ES GEHT VON DER SKYLINE ZUM BORDSTEIN ZURÜCK! ♪',
+        '♪ ICH HAB VOM HORIZONT ZUM ASPHALT GEBLICKT! ♪',
+        '♪ FÜR IMMER JUNG, EIN LEBEN LANG FÜR IMMER JUNG! ♪',
+        '♪ HEB DEN KOPF UND BLICK NACH VORN - ALLES WIRD GUT! ♪',
+        '♪ DENN ER WAR NIE EIN RAPPER, ICH HAB MIR ALLES SELBER BEIGEBRACHT! ♪',
+      ],
+      watchElderImm: [
+        'MASCHALLAH, GÜZEL BISIKLET! PASS GUT AUF!',
+        'TÖVBE, DIE S-BAHN HAT SCHON WIEDER VERSPÄTUNG...',
+        'GÜNAYDIN KIZIM, FÄHRST DU MIT DEM RADL REIN?',
+      ],
+      watchSandler: [
+        'HOST AN EURO FÜR AN KAFFEE, CHEFIN?',
+        'SCHÖNS RADL! KANN I DEIN KORB AUSLEIHEN?',
+      ],
     },
   });
 })();

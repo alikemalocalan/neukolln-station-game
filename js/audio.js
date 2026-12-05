@@ -412,6 +412,18 @@
       tone('triangle', 520, 780, 0.1, 0.14);
       tone('triangle', 780, 620, 0.14, 0.12, 0.08);
     },
+    rapBeat() { // Berliner Rap-Piano-Motiv & Boom-Bap-Beat für Bushido-Einlage
+      if (!ok()) return;
+      const bar = (arp, d) => {
+        tone('sine', 115, 40, 0.14, 0.13, d);
+        arp.forEach((f, i) => tone('triangle', f, f, 0.28, 0.045, d + i * 0.22));
+        noise(white, 0.04, 0.025, 'highpass', 5200, d + 0.36);
+        noise(white, 0.09, 0.055, 'bandpass', 1800, d + 0.66, 1.2);
+      };
+      bar([261.6, 311.1, 392.0, 311.1], 0);
+      bar([261.6, 311.1, 415.3, 311.1], 1.1);
+      bar([233.1, 293.7, 349.2, 293.7], 2.2);
+    },
     isMuted: () => muted,
     toggleMute() {
       muted = !muted;

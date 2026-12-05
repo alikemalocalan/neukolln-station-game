@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const G = window.G;
-  const MAX_BALLOONS = 4;
+  const MAX_BALLOONS = 5;
 
   function wrapLines(str, maxChars) {
     const words = String(str).split(' ');
@@ -47,7 +47,8 @@
         if (this.list[i].speaker === speaker) this.list.splice(i, 1);
       }
       while (this.list.length >= MAX_BALLOONS) {
-        const idx = this.list.findIndex((b) => !b.final);
+        let idx = this.list.findIndex((b) => !b.final && b.delay <= 0);
+        if (idx < 0) idx = this.list.findIndex((b) => !b.final);
         if (idx >= 0) this.list.splice(idx, 1);
         else this.list.shift();
       }
@@ -55,10 +56,10 @@
       const str = String(text);
       const sc = kind === 'shout' && str.length <= 14 ? 3 : 2;
       const lines = wrapLines(str, sc === 3 ? 13 : 25);
-      const rate = o.rate || (kind === 'shout' ? 20 : kind === 'whisper' ? 13 : 15);
+      const rate = o.rate || (kind === 'shout' ? 12 : kind === 'whisper' ? 9 : 10);
       const punct = (str.match(/[,.!?]/g) || []).length;
-      const typeDur = (str.length + punct * 0.6) / rate;
-      const baseLife = o.life !== undefined ? o.life : 2.8;
+      const typeDur = (str.length + punct * 0.7) / rate;
+      const baseLife = o.life !== undefined ? o.life : 4.2;
       const delay = Math.max(0, o.delay || 0);
       const b = {
         speaker,
@@ -70,7 +71,7 @@
         color: o.color || (kind === 'thought' ? '#354a6b' : '#1b1b1b'),
         pitch: o.pitch || speaker.pitch || 440,
         // Genug Lesezeit nach Ende der Tipp-Animation garantieren
-        life: o.final ? 0 : Math.max(baseLife, typeDur + 2.2),
+        life: o.final ? 0 : Math.max(baseLife, typeDur + 3.8),
         final: !!o.final,
         delay,
         shouted: false,
